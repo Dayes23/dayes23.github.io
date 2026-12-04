@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="Simulador interactivo de la Esfera de Bloch con dos estados, puertas cuánticas y cambio de base." />
+  <meta name="description" content="Simulador cuántico interactivo de la Esfera de Bloch con fasores en tiempo real, evolución exacta en U(2) y cambio de base." />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
@@ -63,7 +63,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 8px 12px;
+      padding: 7px 12px;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
@@ -88,7 +88,7 @@
 
     .brand h1 {
       margin: 0;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       letter-spacing: -0.01em;
       white-space: nowrap;
@@ -115,7 +115,7 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       font-weight: 600;
       padding: 5px 8px;
       border-radius: 7px;
@@ -134,9 +134,9 @@
       border: 1px solid rgba(52, 211, 153, 0.45);
       background: rgba(52, 211, 153, 0.14);
       color: var(--green);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      padding: 6px 9px;
+      padding: 5px 8px;
       border-radius: 9px;
       cursor: pointer;
     }
@@ -151,11 +151,17 @@
       overflow: hidden;
     }
 
+    .visual-col {
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+    }
+
     /* Canvas Stage */
     .stage {
       position: relative;
-      height: 44dvh;
-      min-height: 230px;
+      height: 36dvh;
+      min-height: 195px;
       width: 100%;
       background: radial-gradient(circle at 50% 45%, #131d33 0%, #0b0f19 72%);
       flex-shrink: 0;
@@ -175,7 +181,7 @@
     /* Floating controls on stage */
     .stage-overlay-top {
       position: absolute;
-      top: 8px;
+      top: 7px;
       left: 8px;
       right: 8px;
       display: flex;
@@ -198,7 +204,7 @@
       gap: 6px;
       padding: 4px 8px;
       border-radius: 8px;
-      background: rgba(11, 15, 25, 0.78);
+      background: rgba(11, 15, 25, 0.80);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -228,44 +234,161 @@
 
     .cam-btn {
       border: 1px solid var(--border);
-      background: rgba(17, 24, 39, 0.8);
+      background: rgba(17, 24, 39, 0.82);
       backdrop-filter: blur(6px);
       color: var(--text);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 600;
-      padding: 5px 8px;
-      border-radius: 8px;
+      padding: 4px 7px;
+      border-radius: 7px;
       cursor: pointer;
     }
     .cam-btn:active { background: var(--bg-elev); transform: scale(0.96); }
 
     .stage-hint {
       position: absolute;
-      bottom: 6px;
-      right: 10px;
-      font-size: 0.68rem;
-      color: rgba(148, 163, 184, 0.75);
+      bottom: 5px;
+      right: 9px;
+      font-size: 0.65rem;
+      color: rgba(148, 163, 184, 0.72);
       pointer-events: none;
       user-select: none;
     }
 
     .stage-gate-toast {
       position: absolute;
-      bottom: 8px;
-      left: 10px;
+      bottom: 7px;
+      left: 9px;
       padding: 4px 9px;
       border-radius: 999px;
       background: rgba(251, 191, 36, 0.16);
-      border: 1px solid rgba(251, 191, 36, 0.45);
+      border: 1px solid rgba(251, 191, 36, 0.50);
       color: var(--amber);
-      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.70rem;
       font-weight: 700;
       opacity: 0;
       transform: translateY(4px);
       transition: all 0.2s ease;
       pointer-events: none;
+      max-width: 72vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .stage-gate-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Live Component Phasors Strip */
+    .phasor-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: #0d1424;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .phasor-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 78px;
+      max-width: 112px;
+    }
+
+    .phasor-title {
+      font-size: 0.64rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .phasor-state-pills {
+      display: flex;
+      gap: 3px;
+    }
+
+    .mini-pill {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex: 1;
+      text-align: center;
+    }
+    .mini-pill.active.p1 { color: var(--psi1); border-color: rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.12); }
+    .mini-pill.active.p2 { color: var(--psi2); border-color: rgba(244, 114, 182, 0.5); background: rgba(244, 114, 182, 0.12); }
+
+    .phasor-sub {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.64rem;
+      color: var(--amber);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .phasor-dials {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .phasor-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 7px 4px 5px;
+      flex: 1;
+      min-width: 0;
+      max-width: 165px;
+    }
+
+    canvas.phasor-cv {
+      width: 54px;
+      height: 54px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .phasor-readout {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .phasor-readout .p-ket {
+      font-size: 0.70rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .phasor-readout .p-mag {
+      font-size: 0.66rem;
+      color: var(--muted);
+    }
+    .phasor-readout .p-arg {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     /* Control Deck */
     .deck {
@@ -280,13 +403,13 @@
       flex: 1;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 12px;
+      padding: 11px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 11px;
     }
 
-    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane { display: none; flex-direction: column; gap: 11px; }
     .tab-pane.active { display: flex; }
 
     /* Bottom Navigation Bar (Mobile) */
@@ -304,17 +427,17 @@
       align-items: center;
       justify-content: center;
       gap: 2px;
-      padding: 9px 4px 10px;
+      padding: 8px 4px 9px;
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 0.72rem;
+      font-size: 0.71rem;
       font-weight: 600;
       cursor: pointer;
       position: relative;
     }
 
-    .tab-btn .icon { font-size: 1rem; line-height: 1; }
+    .tab-btn .icon { font-size: 0.98rem; line-height: 1; }
     .tab-btn.active { color: var(--accent); }
     .tab-btn.active::before {
       content: "";
@@ -332,10 +455,10 @@
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 11px 12px;
+      padding: 10px 11px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .card-header {
@@ -343,10 +466,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .card-title {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
@@ -368,9 +492,9 @@
       border: none;
       background: transparent;
       color: var(--muted);
-      font-size: 0.8rem;
+      font-size: 0.79rem;
       font-weight: 700;
-      padding: 7px 6px;
+      padding: 6px 6px;
       border-radius: 7px;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -384,7 +508,7 @@
     .gate-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 7px;
     }
 
     .gate-btn {
@@ -392,44 +516,44 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 10px 6px;
+      padding: 9px 5px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--bg-elev);
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.98rem;
       font-weight: 800;
       cursor: pointer;
-      min-height: 48px;
+      min-height: 46px;
       transition: transform 0.1s ease, border-color 0.15s ease;
     }
     .gate-btn span {
-      font-size: 0.64rem;
+      font-size: 0.62rem;
       font-weight: 500;
       color: var(--muted);
       margin-top: 2px;
     }
     .gate-btn:active { transform: scale(0.95); border-color: var(--accent); }
     .gate-btn.primary { border-color: rgba(56, 189, 248, 0.35); }
-    .gate-btn.rot { border-color: rgba(251, 191, 36, 0.35); font-size: 0.9rem; }
+    .gate-btn.rot { border-color: rgba(251, 191, 36, 0.35); font-size: 0.88rem; }
 
     .rot-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+      gap: 7px;
     }
 
     /* Sliders */
     .slider-row {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .slider-head {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
     }
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -437,7 +561,7 @@
 
     input[type="range"] {
       width: 100%;
-      height: 28px;
+      height: 26px;
       accent-color: var(--accent);
       cursor: pointer;
       margin: 0;
@@ -453,15 +577,16 @@
       border: 1px solid var(--border);
       background: var(--bg-elev);
       color: var(--text);
-      font-size: 0.78rem;
+      font-size: 0.75rem;
       font-weight: 600;
-      padding: 7px 10px;
+      padding: 6px 9px;
       border-radius: 8px;
       cursor: pointer;
       flex: 1 1 auto;
       text-align: center;
     }
     .chip-btn:active { transform: scale(0.96); border-color: var(--accent); }
+    .chip-btn.amber { color: var(--amber); border-color: rgba(251, 191, 36, 0.38); }
     .chip-btn.danger { color: var(--danger); border-color: rgba(248, 113, 113, 0.35); }
 
     /* Inputs for complex amplitudes */
@@ -487,7 +612,7 @@
       background: var(--bg);
       color: var(--text);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
     .field input:focus { outline: none; border-color: var(--accent); }
 
@@ -496,14 +621,14 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      font-size: 0.82rem;
+      gap: 8px;
+      font-size: 0.80rem;
     }
 
     input[type="checkbox"].toggle {
       appearance: none;
-      width: 42px;
-      height: 24px;
+      width: 38px;
+      height: 22px;
       border-radius: 999px;
       background: var(--bg);
       border: 1px solid var(--border);
@@ -517,8 +642,8 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 18px;
-      height: 18px;
+      width: 16px;
+      height: 16px;
       border-radius: 50%;
       background: var(--muted);
       transition: transform 0.18s ease, background 0.18s ease;
@@ -528,7 +653,7 @@
       border-color: var(--accent);
     }
     input[type="checkbox"].toggle:checked::after {
-      transform: translateX(18px);
+      transform: translateX(16px);
       background: var(--accent);
     }
 
@@ -537,11 +662,11 @@
       display: flex;
       flex-wrap: wrap;
       gap: 5px;
-      min-height: 24px;
+      min-height: 22px;
       align-items: center;
     }
     .hist-pill {
-      font-size: 0.72rem;
+      font-size: 0.70rem;
       font-weight: 700;
       padding: 3px 7px;
       border-radius: 6px;
@@ -565,8 +690,8 @@
       flex-direction: column;
       gap: 3px;
     }
-    .metric-box .lbl { font-size: 0.7rem; color: var(--muted); }
-    .metric-box .val { font-size: 0.84rem; font-weight: 700; }
+    .metric-box .lbl { font-size: 0.69rem; color: var(--muted); }
+    .metric-box .val { font-size: 0.82rem; font-weight: 700; }
 
     .prob-bar-wrap {
       display: flex;
@@ -581,7 +706,7 @@
     .prob-head {
       display: flex;
       justify-content: space-between;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
     }
     .bar-bg {
       height: 7px;
@@ -597,7 +722,7 @@
     }
     .bar-fill.p2 { background: var(--psi2); }
 
-    /* Matrices */
+    /* Matrices & decomposition reference */
     .mat-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -614,7 +739,7 @@
       gap: 6px;
     }
     .mat-name {
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       font-weight: 700;
       color: var(--accent);
     }
@@ -627,7 +752,7 @@
       border-right: 2px solid var(--muted);
       border-radius: 4px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.78rem;
+      font-size: 0.77rem;
       text-align: center;
     }
     .rho-wrap {
@@ -638,19 +763,48 @@
       padding: 4px 0;
     }
 
+    .decomp-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.74rem;
+      color: var(--text);
+    }
+    .decomp-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+    .decomp-row span:last-child { color: var(--amber); }
+
     /* Desktop / Tablet Landscape layout */
     @media (min-width: 900px) {
       .workspace {
         flex-direction: row;
       }
-      .stage {
-        height: 100%;
+      .visual-col {
         flex: 1;
-        border-bottom: none;
+        height: 100%;
+        min-width: 0;
         border-right: 1px solid var(--border);
       }
+      .stage {
+        height: auto;
+        flex: 1;
+        min-height: 0;
+      }
+      .phasor-strip {
+        border-bottom: none;
+        padding: 8px 14px;
+      }
+      .phasor-item { max-width: 210px; }
       .deck {
-        width: 420px;
+        width: 430px;
         flex: none;
         flex-direction: column-reverse;
       }
@@ -662,7 +816,7 @@
         top: auto;
         bottom: 0;
       }
-      .ket-chip { max-width: 360px; }
+      .ket-chip { max-width: 420px; }
     }
   </style>
 </head>
@@ -683,25 +837,58 @@
     </header>
 
     <main class="workspace">
-      <section class="stage">
-        <canvas id="blochCanvas"></canvas>
+      <div class="visual-col">
+        <section class="stage">
+          <canvas id="blochCanvas"></canvas>
 
-        <div class="stage-overlay-top">
-          <div class="state-badges">
-            <div class="ket-chip" id="chipPsi1"><span class="dot p1"></span><span id="chipPsi1Text">|ψ₁⟩ = |0⟩</span></div>
-            <div class="ket-chip" id="chipPsi2"><span class="dot p2"></span><span id="chipPsi2Text">|ψ₂⟩ = |+⟩</span></div>
+          <div class="stage-overlay-top">
+            <div class="state-badges">
+              <div class="ket-chip" id="chipPsi1"><span class="dot p1"></span><span id="chipPsi1Text">|ψ₁⟩ = |0⟩</span></div>
+              <div class="ket-chip" id="chipPsi2"><span class="dot p2"></span><span id="chipPsi2Text">|ψ₂⟩ = |+⟩</span></div>
+            </div>
+            <div class="cam-pills">
+              <button class="cam-btn" data-cam="iso" type="button">Iso</button>
+              <button class="cam-btn" data-cam="x" type="button">X</button>
+              <button class="cam-btn" data-cam="y" type="button">Y</button>
+              <button class="cam-btn" data-cam="z" type="button">Z</button>
+            </div>
           </div>
-          <div class="cam-pills">
-            <button class="cam-btn" data-cam="iso" type="button">Iso</button>
-            <button class="cam-btn" data-cam="x" type="button">X</button>
-            <button class="cam-btn" data-cam="y" type="button">Y</button>
-            <button class="cam-btn" data-cam="z" type="button">Z</button>
-          </div>
-        </div>
 
-        <div id="gateToast" class="stage-gate-toast">H aplicada</div>
-        <div class="stage-hint">1 dedo: rotar · 2 dedos: zoom</div>
-      </section>
+          <div id="gateToast" class="stage-gate-toast">H = e^(iπ/2)·Rₙ(π)</div>
+          <div class="stage-hint">1 dedo: rotar · 2 dedos: zoom</div>
+        </section>
+
+        <!-- LIVE AMPLITUDE PHASORS (U(2) GLOBAL & RELATIVE PHASE) -->
+        <section class="phasor-strip" aria-label="Fasores de amplitud complejos">
+          <div class="phasor-meta">
+            <span class="phasor-title">Fasores U(2)</span>
+            <div class="phasor-state-pills" id="phasorStateSeg">
+              <button class="mini-pill active p1" data-pstate="0" type="button">|ψ₁⟩</button>
+              <button class="mini-pill p2" data-pstate="1" type="button">|ψ₂⟩</button>
+            </div>
+            <span id="phasorOpTag" class="phasor-sub">Listo</span>
+          </div>
+
+          <div class="phasor-dials">
+            <div class="phasor-item">
+              <canvas id="phasorC0" class="phasor-cv" width="108" height="108"></canvas>
+              <div class="phasor-readout">
+                <span id="p0Ket" class="p-ket">c₀ · |0⟩</span>
+                <span id="p0Mag" class="p-mag">|c₀| = 1.00</span>
+                <span id="p0Arg" class="p-arg">0° (0.00π)</span>
+              </div>
+            </div>
+            <div class="phasor-item">
+              <canvas id="phasorC1" class="phasor-cv" width="108" height="108"></canvas>
+              <div class="phasor-readout">
+                <span id="p1Ket" class="p-ket">c₁ · |1⟩</span>
+                <span id="p1Mag" class="p-mag">|c₁| = 0.00</span>
+                <span id="p1Arg" class="p-arg">—</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
 
       <section class="deck">
         <div class="deck-content">
@@ -710,10 +897,16 @@
             <div class="card">
               <div class="card-header">
                 <span class="card-title">Aplicar sobre</span>
-                <label class="switch-row" style="gap:6px; font-size:0.76rem; color:var(--muted);">
-                  Animar
-                  <input id="animToggle" class="toggle" type="checkbox" checked />
-                </label>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <label class="switch-row" style="gap:5px; font-size:0.74rem; color:var(--muted);">
+                    Animar
+                    <input id="animToggle" class="toggle" type="checkbox" checked />
+                  </label>
+                  <label class="switch-row" style="gap:5px; font-size:0.74rem; color:var(--amber);">
+                    Lenta
+                    <input id="slowToggle" class="toggle" type="checkbox" />
+                  </label>
+                </div>
               </div>
               <div class="segmented" id="targetSeg">
                 <button class="seg-btn active p1" data-target="0" type="button">|ψ₁⟩</button>
@@ -724,7 +917,8 @@
 
             <div class="card">
               <div class="card-header">
-                <span class="card-title">Puertas elementales</span>
+                <span class="card-title">Puertas estándar en U(2)</span>
+                <span class="mono" style="font-size:0.68rem; color:var(--muted);">det(X,Y,Z,H) = −1</span>
               </div>
               <div class="gate-grid">
                 <button class="gate-btn primary" data-gate="H" type="button">H<span>Hadamard</span></button>
@@ -740,15 +934,16 @@
 
             <div class="card">
               <div class="card-header">
-                <span class="card-title">Rotaciones paramétricas</span>
-                <span id="gammaLabel" class="mono" style="font-size:0.82rem; color:var(--amber);">γ = 90° (π/2)</span>
+                <span class="card-title">Rotaciones SU(2) · hasta 4π</span>
+                <span id="gammaLabel" class="mono" style="font-size:0.80rem; color:var(--amber);">γ = 180° (1.00π)</span>
               </div>
-              <input id="gammaSlider" type="range" min="-180" max="180" step="1" value="90" />
+              <input id="gammaSlider" type="range" min="-360" max="720" step="1" value="180" />
               <div class="preset-row">
                 <button class="chip-btn" data-gamma="-90" type="button">−π/2</button>
-                <button class="chip-btn" data-gamma="45" type="button">π/4</button>
                 <button class="chip-btn" data-gamma="90" type="button">π/2</button>
                 <button class="chip-btn" data-gamma="180" type="button">π</button>
+                <button class="chip-btn amber" data-gamma="360" type="button">2π (−1)</button>
+                <button class="chip-btn amber" data-gamma="720" type="button">4π (+1)</button>
               </div>
               <div class="rot-grid">
                 <button class="gate-btn rot" data-rot="Rx" type="button">R<sub>x</sub>(γ)</button>
@@ -766,7 +961,7 @@
                 </div>
               </div>
               <div id="historyStrip" class="history-strip">
-                <span style="font-size:0.76rem; color:var(--muted);">Sin puertas aplicadas aún.</span>
+                <span style="font-size:0.75rem; color:var(--muted);">Sin puertas aplicadas aún.</span>
               </div>
             </div>
           </div>
@@ -776,7 +971,7 @@
             <div class="card">
               <div class="card-header">
                 <span class="card-title">Estado en edición</span>
-                <label class="switch-row" style="gap:6px; font-size:0.78rem; color:var(--psi2);">
+                <label class="switch-row" style="gap:6px; font-size:0.76rem; color:var(--psi2);">
                   Mostrar |ψ₂⟩
                   <input id="showPsi2Toggle" class="toggle" type="checkbox" checked />
                 </label>
@@ -789,7 +984,7 @@
 
             <div class="card">
               <div class="card-header">
-                <span class="card-title">Ángulos de Bloch</span>
+                <span class="card-title">Ángulos de Bloch y fase global</span>
                 <button id="randStateBtn" class="chip-btn" style="flex:0; padding:5px 9px;" type="button">🎲 Aleatorio</button>
               </div>
               <div class="slider-row">
@@ -806,6 +1001,13 @@
                 </div>
                 <input id="phiSlider" type="range" min="0" max="360" step="0.5" value="0" />
               </div>
+              <div class="slider-row">
+                <div class="slider-head">
+                  <span>Fase global α ∈ [0, 2π)</span>
+                  <span id="alphaVal" class="mono" style="color:var(--amber);">0.0° (0.00π)</span>
+                </div>
+                <input id="alphaSlider" type="range" min="0" max="360" step="1" value="0" />
+              </div>
               <div class="preset-row">
                 <button class="chip-btn" data-preset="0" type="button">|0⟩</button>
                 <button class="chip-btn" data-preset="1" type="button">|1⟩</button>
@@ -813,6 +1015,11 @@
                 <button class="chip-btn" data-preset="-" type="button">|−⟩</button>
                 <button class="chip-btn" data-preset="+i" type="button">|+i⟩</button>
                 <button class="chip-btn" data-preset="-i" type="button">|−i⟩</button>
+              </div>
+              <div class="preset-row">
+                <button id="mulMinusBtn" class="chip-btn amber" type="button">× (−1) · fase π</button>
+                <button id="mulIBtn" class="chip-btn amber" type="button">× i · fase π/2</button>
+                <button id="resetPhaseBtn" class="chip-btn" type="button">Quitar fase α</button>
               </div>
             </div>
 
@@ -822,19 +1029,19 @@
               </div>
               <div class="amp-grid">
                 <div class="field">
-                  <label id="lblA0Re">Re(α) en |0⟩</label>
+                  <label id="lblA0Re">Re(c₀) en |0⟩</label>
                   <input id="inA0Re" type="number" step="0.1" value="1" />
                 </div>
                 <div class="field">
-                  <label id="lblA0Im">Im(α) en |0⟩</label>
+                  <label id="lblA0Im">Im(c₀) en |0⟩</label>
                   <input id="inA0Im" type="number" step="0.1" value="0" />
                 </div>
                 <div class="field">
-                  <label id="lblA1Re">Re(β) en |1⟩</label>
+                  <label id="lblA1Re">Re(c₁) en |1⟩</label>
                   <input id="inA1Re" type="number" step="0.1" value="0" />
                 </div>
                 <div class="field">
-                  <label id="lblA1Im">Im(β) en |1⟩</label>
+                  <label id="lblA1Im">Im(c₁) en |1⟩</label>
                   <input id="inA1Im" type="number" step="0.1" value="0" />
                 </div>
               </div>
@@ -856,8 +1063,12 @@
                 <button class="seg-btn p2" data-insp="1" type="button">|ψ₂⟩</button>
               </div>
               <div class="metric-box">
-                <span class="lbl">Vector de estado</span>
-                <span id="inspKet" class="val mono" style="font-size:0.86rem; word-break:break-word;">|ψ₁⟩ = |0⟩</span>
+                <span class="lbl">Ket exacto en U(2) (conservando fase global)</span>
+                <span id="inspKet" class="val mono" style="font-size:0.84rem; word-break:break-word;">|ψ₁⟩ = |0⟩</span>
+              </div>
+              <div class="metric-box">
+                <span class="lbl">Forma factorizada e^(iα)·(cos θ/2 |0⟩ + e^(iφ) sin θ/2 |1⟩)</span>
+                <span id="inspCanon" class="val mono" style="font-size:0.78rem; color:var(--amber); word-break:break-word;">e^(i0.00π) · |0⟩</span>
               </div>
               <div class="prob-bar-wrap">
                 <div class="prob-row">
@@ -880,7 +1091,7 @@
                 </div>
               </div>
               <div>
-                <span class="lbl" style="font-size:0.72rem; color:var(--muted);">Matriz de densidad ρ = |ψ⟩⟨ψ| en base activa</span>
+                <span class="lbl" style="font-size:0.71rem; color:var(--muted);">Matriz densidad ρ = |ψ⟩⟨ψ| (invariante bajo fase global e^(iα))</span>
                 <div class="rho-wrap">
                   <span class="mono" style="font-size:0.8rem; color:var(--muted);">ρ =</span>
                   <div class="matrix" id="rhoMatrix">
@@ -897,7 +1108,7 @@
               </div>
               <div class="metric-grid">
                 <div class="metric-box">
-                  <span class="lbl">Producto interno ⟨ψ₁|ψ₂⟩</span>
+                  <span class="lbl">Producto interno ⟨ψ₁|ψ₂⟩ (sensible a −1)</span>
                   <span id="cmpInner" class="val mono">0.71</span>
                 </div>
                 <div class="metric-box">
@@ -923,7 +1134,7 @@
                 <span class="card-title">Operadores en base activa</span>
                 <span id="matBasisBadge" class="mono" style="font-size:0.74rem; color:var(--accent);">{|0⟩, |1⟩}</span>
               </div>
-              <p id="matNote" style="margin:0; font-size:0.78rem; color:var(--muted); line-height:1.4;">
+              <p id="matNote" style="margin:0; font-size:0.76rem; color:var(--muted); line-height:1.4;">
                 Representación matricial estándar en la base computacional {|0⟩, |1⟩}. Cambia a {|+⟩, |−⟩} arriba para ver U<sub>±</sub> = H U H.
               </p>
               <div class="mat-grid" id="matGrid"></div>
@@ -931,8 +1142,28 @@
 
             <div class="card">
               <div class="card-header">
+                <span class="card-title">Descomposición U(2) = e^(iδ)·SU(2)</span>
+              </div>
+              <div class="decomp-list">
+                <div class="decomp-row"><span>X, Y, Z</span><span>e^(iπ/2)·R_α(π)</span></div>
+                <div class="decomp-row"><span>H (Hadamard)</span><span>e^(iπ/2)·R_(x+z)(π)</span></div>
+                <div class="decomp-row"><span>S / T</span><span>e^(iπ/4)R_z(π/2) · e^(iπ/8)R_z(π/4)</span></div>
+                <div class="decomp-row"><span>Doble recubrimiento</span><span>Rₙ(2π) = −I · Rₙ(4π) = +I</span></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
                 <span class="card-title">Opciones visuales</span>
               </div>
+              <label class="switch-row">
+                Mostrar ket exacto (con fase global)
+                <input id="globalPhaseKetToggle" class="toggle" type="checkbox" checked />
+              </label>
+              <label class="switch-row">
+                Halo de fase en autoestados (3D)
+                <input id="haloToggle" class="toggle" type="checkbox" checked />
+              </label>
               <label class="switch-row">
                 Mostrar proyecciones y arcos (θ, φ)
                 <input id="guidesToggle" class="toggle" type="checkbox" checked />
@@ -976,6 +1207,7 @@
       conj: (a) => ({ re: a.re, im: -a.im }),
       abs2: (a) => a.re * a.re + a.im * a.im,
       abs: (a) => Math.hypot(a.re, a.im),
+      arg: (a) => Math.atan2(a.im, a.re),
       scale: (a, s) => ({ re: a.re * s, im: a.im * s }),
       expI: (phi) => ({ re: Math.cos(phi), im: Math.sin(phi) }),
     };
@@ -985,6 +1217,7 @@
     function normalizeSpinor(s) {
       const n = Math.sqrt(C.abs2(s[0]) + C.abs2(s[1]));
       if (n < 1e-12) return [C.make(1, 0), C.make(0, 0)];
+      // Positive real norm preserves global phase completely
       return [C.scale(s[0], 1 / n), C.scale(s[1], 1 / n)];
     }
 
@@ -995,9 +1228,10 @@
       ]);
     }
 
-    function spinorFromAngles(theta, phi) {
-      const a = C.make(Math.cos(theta / 2), 0);
-      const b = C.scale(C.expI(phi), Math.sin(theta / 2));
+    function spinorFromAngles(theta, phi, alpha = 0) {
+      const gp = C.expI(alpha);
+      const a = C.scale(gp, Math.cos(theta / 2));
+      const b = C.scale(C.mul(gp, C.expI(phi)), Math.sin(theta / 2));
       return [a, b];
     }
 
@@ -1019,6 +1253,14 @@
       return { theta, phi };
     }
 
+    function getGlobalPhaseAlpha(sComp) {
+      // Convention: alpha = arg(c0) when |c0| > 1e-4, else arg(c1) at |1>
+      let ang = C.abs(sComp[0]) > 1e-4 ? C.arg(sComp[0]) : C.arg(sComp[1]);
+      if (ang < 0) ang += 2 * Math.PI;
+      if (Math.abs(ang - 2 * Math.PI) < 1e-4) ang = 0;
+      return ang;
+    }
+
     function toActiveBasis(s, basis) {
       if (basis === 'comp') return s;
       // Hadamard transform H = H^\dagger
@@ -1036,61 +1278,117 @@
       return C.add(C.mul(C.conj(s1[0]), s2[0]), C.mul(C.conj(s1[1]), s2[1]));
     }
 
-    // Rotate 3D vector around unit axis n by angle ang (Rodrigues)
-    function rotateVec3(v, n, ang) {
-      const c = Math.cos(ang), s = Math.sin(ang);
-      const dot = v.x * n.x + v.y * n.y + v.z * n.z;
-      const cx = n.y * v.z - n.z * v.y;
-      const cy = n.z * v.x - n.x * v.z;
-      const cz = n.x * v.y - n.y * v.x;
-      return {
-        x: v.x * c + cx * s + n.x * dot * (1 - c),
-        y: v.y * c + cy * s + n.y * dot * (1 - c),
-        z: v.z * c + cz * s + n.z * dot * (1 - c),
-      };
+    // ==================== EXACT U(2) GATE PATHS ====================
+    // U(t) = exp(i * delta * t) * exp(-i * (angle * t / 2) * (n · sigma))
+    function evalGateAt(gateSpec, t) {
+      const ph = C.expI(gateSpec.delta * t);
+      const half = (gateSpec.angle * t) / 2;
+      const c = Math.cos(half);
+      const s = Math.sin(half);
+      const { x: nx, y: ny, z: nz } = gateSpec.axis;
+
+      const v00 = C.make(c, -s * nz);
+      const v01 = C.make(-s * ny, -s * nx);
+      const v10 = C.make(s * ny, -s * nx);
+      const v11 = C.make(c, s * nz);
+
+      return [
+        [C.mul(ph, v00), C.mul(ph, v01)],
+        [C.mul(ph, v10), C.mul(ph, v11)],
+      ];
     }
 
-    // ==================== QUANTUM GATES ====================
-    function makeGate(name, gammaRad = Math.PI / 2) {
-      const c0 = C.make(0, 0), c1 = C.make(1, 0), cm1 = C.make(-1, 0);
-      const ci = C.make(0, 1), cmi = C.make(0, -1);
-      const h = C.make(INV_SQRT2, 0), mh = C.make(-INV_SQRT2, 0);
+    function makeGateSpec(name, gammaRad = Math.PI) {
+      const deg = Math.round((gammaRad * 180) / Math.PI);
       switch (name) {
         case 'H':
-          return { label: 'H', mat: [[h, h], [h, mh]], axis: { x: INV_SQRT2, y: 0, z: INV_SQRT2 }, angle: Math.PI };
-        case 'X':
-          return { label: 'X', mat: [[c0, c1], [c1, c0]], axis: { x: 1, y: 0, z: 0 }, angle: Math.PI };
-        case 'Y':
-          return { label: 'Y', mat: [[c0, cmi], [ci, c0]], axis: { x: 0, y: 1, z: 0 }, angle: Math.PI };
-        case 'Z':
-          return { label: 'Z', mat: [[c1, c0], [c0, cm1]], axis: { x: 0, y: 0, z: 1 }, angle: Math.PI };
-        case 'S':
-          return { label: 'S', mat: [[c1, c0], [c0, ci]], axis: { x: 0, y: 0, z: 1 }, angle: Math.PI / 2 };
-        case 'Sdag':
-          return { label: 'S†', mat: [[c1, c0], [c0, cmi]], axis: { x: 0, y: 0, z: 1 }, angle: -Math.PI / 2 };
-        case 'T':
-          return { label: 'T', mat: [[c1, c0], [c0, C.expI(Math.PI / 4)]], axis: { x: 0, y: 0, z: 1 }, angle: Math.PI / 4 };
-        case 'Tdag':
-          return { label: 'T†', mat: [[c1, c0], [c0, C.expI(-Math.PI / 4)]], axis: { x: 0, y: 0, z: 1 }, angle: -Math.PI / 4 };
-        case 'Rx': {
-          const cs = C.make(Math.cos(gammaRad / 2), 0);
-          const msi = C.make(0, -Math.sin(gammaRad / 2));
-          return { label: `Rx(${Math.round(gammaRad * 180 / Math.PI)}°)`, mat: [[cs, msi], [msi, cs]], axis: { x: 1, y: 0, z: 0 }, angle: gammaRad };
-        }
-        case 'Ry': {
-          const cs = C.make(Math.cos(gammaRad / 2), 0);
-          const sn = C.make(Math.sin(gammaRad / 2), 0);
-          const msn = C.make(-Math.sin(gammaRad / 2), 0);
-          return { label: `Ry(${Math.round(gammaRad * 180 / Math.PI)}°)`, mat: [[cs, msn], [sn, cs]], axis: { x: 0, y: 1, z: 0 }, angle: gammaRad };
-        }
-        case 'Rz': {
           return {
-            label: `Rz(${Math.round(gammaRad * 180 / Math.PI)}°)`,
-            mat: [[C.expI(-gammaRad / 2), c0], [c0, C.expI(gammaRad / 2)]],
+            label: 'H',
+            formula: 'H = e^(iπ/2)·R_(x+z)(π)',
+            axis: { x: INV_SQRT2, y: 0, z: INV_SQRT2 },
+            angle: Math.PI,
+            delta: Math.PI / 2,
+          };
+        case 'X':
+          return {
+            label: 'X',
+            formula: 'X = e^(iπ/2)·Rₓ(π)',
+            axis: { x: 1, y: 0, z: 0 },
+            angle: Math.PI,
+            delta: Math.PI / 2,
+          };
+        case 'Y':
+          return {
+            label: 'Y',
+            formula: 'Y = e^(iπ/2)·Rᵧ(π)',
+            axis: { x: 0, y: 1, z: 0 },
+            angle: Math.PI,
+            delta: Math.PI / 2,
+          };
+        case 'Z':
+          return {
+            label: 'Z',
+            formula: 'Z = e^(iπ/2)·R_z(π)',
+            axis: { x: 0, y: 0, z: 1 },
+            angle: Math.PI,
+            delta: Math.PI / 2,
+          };
+        case 'S':
+          return {
+            label: 'S',
+            formula: 'S = e^(iπ/4)·R_z(π/2)',
+            axis: { x: 0, y: 0, z: 1 },
+            angle: Math.PI / 2,
+            delta: Math.PI / 4,
+          };
+        case 'Sdag':
+          return {
+            label: 'S†',
+            formula: 'S† = e^(−iπ/4)·R_z(−π/2)',
+            axis: { x: 0, y: 0, z: 1 },
+            angle: -Math.PI / 2,
+            delta: -Math.PI / 4,
+          };
+        case 'T':
+          return {
+            label: 'T',
+            formula: 'T = e^(iπ/8)·R_z(π/4)',
+            axis: { x: 0, y: 0, z: 1 },
+            angle: Math.PI / 4,
+            delta: Math.PI / 8,
+          };
+        case 'Tdag':
+          return {
+            label: 'T†',
+            formula: 'T† = e^(−iπ/8)·R_z(−π/4)',
+            axis: { x: 0, y: 0, z: 1 },
+            angle: -Math.PI / 4,
+            delta: -Math.PI / 8,
+          };
+        case 'Rx':
+          return {
+            label: `Rx(${deg}°)`,
+            formula: `Rₓ(${deg}°) ∈ SU(2)`,
+            axis: { x: 1, y: 0, z: 0 },
+            angle: gammaRad,
+            delta: 0,
+          };
+        case 'Ry':
+          return {
+            label: `Ry(${deg}°)`,
+            formula: `Rᵧ(${deg}°) ∈ SU(2)`,
+            axis: { x: 0, y: 1, z: 0 },
+            angle: gammaRad,
+            delta: 0,
+          };
+        case 'Rz':
+          return {
+            label: `Rz(${deg}°)`,
+            formula: `R_z(${deg}°) ∈ SU(2)`,
             axis: { x: 0, y: 0, z: 1 },
             angle: gammaRad,
+            delta: 0,
           };
-        }
       }
     }
 
@@ -1100,72 +1398,134 @@
       return v.toFixed(dec);
     }
 
+    function fmtAnglePi(rad) {
+      let a = rad;
+      while (a > Math.PI + 1e-4) a -= 2 * Math.PI;
+      while (a <= -Math.PI + 1e-4) a += 2 * Math.PI;
+      const deg = (a * 180) / Math.PI;
+      const piF = a / Math.PI;
+      if (Math.abs(deg) < 0.3) return '0° (0π)';
+      if (Math.abs(Math.abs(deg) - 180) < 0.4) return '180° (π · −1)';
+      if (Math.abs(deg - 90) < 0.4) return '+90° (+π/2 · i)';
+      if (Math.abs(deg + 90) < 0.4) return '−90° (−π/2 · −i)';
+      const sign = deg >= 0 ? '+' : '−';
+      return `${sign}${Math.abs(deg).toFixed(0)}° (${sign}${Math.abs(piF).toFixed(2)}π)`;
+    }
+
     function fmtComplex(z, dec = 2) {
-      const r = Math.abs(z.re) < 1e-4 ? 0 : z.re;
-      const im = Math.abs(z.im) < 1e-4 ? 0 : z.im;
+      const r = Math.abs(z.re) < 1e-3 ? 0 : z.re;
+      const im = Math.abs(z.im) < 1e-3 ? 0 : z.im;
       if (r === 0 && im === 0) return '0';
-      if (im === 0) return r.toFixed(dec);
+      if (im === 0) return r < 0 ? `−${Math.abs(r).toFixed(dec)}` : r.toFixed(dec);
       if (r === 0) {
         if (Math.abs(im - 1) < 1e-3) return 'i';
         if (Math.abs(im + 1) < 1e-3) return '−i';
-        return `${im.toFixed(dec)}i`;
+        return im < 0 ? `−${Math.abs(im).toFixed(dec)}i` : `${im.toFixed(dec)}i`;
       }
       const sign = im >= 0 ? '+' : '−';
       const aim = Math.abs(im);
       const imStr = Math.abs(aim - 1) < 1e-3 ? 'i' : `${aim.toFixed(dec)}i`;
-      return `${r.toFixed(dec)}${sign}${imStr}`;
+      const rStr = r < 0 ? `−${Math.abs(r).toFixed(dec)}` : r.toFixed(dec);
+      return `${rStr}${sign}${imStr}`;
     }
 
-    function fmtKet(spinorComp, basis, label) {
+    function fmtUnitPhasePrefix(z) {
+      // Assumes |z| ~ 1
+      if (Math.abs(z.re - 1) < 1e-3 && Math.abs(z.im) < 1e-3) return '';
+      if (Math.abs(z.re + 1) < 1e-3 && Math.abs(z.im) < 1e-3) return '−';
+      if (Math.abs(z.re) < 1e-3 && Math.abs(z.im - 1) < 1e-3) return 'i';
+      if (Math.abs(z.re) < 1e-3 && Math.abs(z.im + 1) < 1e-3) return '−i';
+      let ang = C.arg(z);
+      const piF = ang / Math.PI;
+      const sign = piF >= 0 ? '' : '−';
+      return `e^(${sign}i${Math.abs(piF).toFixed(2)}π)·`;
+    }
+
+    function fmtAmpTerm(z, ket, isFirst) {
+      const r = Math.abs(z.re) < 1e-3 ? 0 : z.re;
+      const im = Math.abs(z.im) < 1e-3 ? 0 : z.im;
+      if (im === 0) {
+        const mag = Math.abs(r).toFixed(2);
+        if (isFirst) return r < 0 ? `−${mag}${ket}` : `${mag}${ket}`;
+        return r < 0 ? `− ${mag}${ket}` : `+ ${mag}${ket}`;
+      }
+      if (r === 0) {
+        const ai = Math.abs(im);
+        const istr = Math.abs(ai - 1) < 1e-3 ? 'i' : `${ai.toFixed(2)}i`;
+        if (isFirst) return im < 0 ? `−${istr}${ket}` : `${istr}${ket}`;
+        return im < 0 ? `− ${istr}${ket}` : `+ ${istr}${ket}`;
+      }
+      const cstr = `(${fmtComplex(z, 2)})${ket}`;
+      return isFirst ? cstr : `+ ${cstr}`;
+    }
+
+    function fmtKet(spinorComp, basis, label, keepGlobalPhase = true) {
       const s = toActiveBasis(spinorComp, basis);
-      // Factor out global phase of first non-zero component for clean ket display
       const k0 = basis === 'comp' ? '|0⟩' : '|+⟩';
       const k1 = basis === 'comp' ? '|1⟩' : '|−⟩';
       const a0 = C.abs(s[0]), a1 = C.abs(s[1]);
-      if (a0 > 0.9995) return `${label} = ${k0}`;
-      if (a1 > 0.9995) return `${label} = ${k1}`;
 
-      const ph0 = Math.atan2(s[0].im, s[0].re);
-      const rot = C.expI(-ph0);
-      const c0 = C.mul(s[0], rot);
-      const c1 = C.mul(s[1], rot);
-
-      const s0 = fmtNum(c0.re, 2);
-      const s1r = Math.abs(c1.re) < 1e-3 ? 0 : c1.re;
-      const s1i = Math.abs(c1.im) < 1e-3 ? 0 : c1.im;
-
-      let term1 = '';
-      if (s1i === 0) {
-        term1 = s1r >= 0 ? `+ ${s1r.toFixed(2)}${k1}` : `− ${Math.abs(s1r).toFixed(2)}${k1}`;
-      } else if (s1r === 0) {
-        const ai = Math.abs(s1i);
-        const istr = Math.abs(ai - 1) < 1e-3 ? 'i' : `${ai.toFixed(2)}i`;
-        term1 = s1i >= 0 ? `+ ${istr}${k1}` : `− ${istr}${k1}`;
-      } else {
-        term1 = `+ (${fmtComplex(c1, 2)})${k1}`;
+      if (!keepGlobalPhase) {
+        if (a0 > 0.999) return `${label} = ${k0}`;
+        if (a1 > 0.999) return `${label} = ${k1}`;
+        const ph0 = C.arg(s[0]);
+        const rot = C.expI(-ph0);
+        const c0 = C.mul(s[0], rot);
+        const c1 = C.mul(s[1], rot);
+        return `${label} = ${fmtAmpTerm(c0, k0, true)} ${fmtAmpTerm(c1, k1, false)}`;
       }
-      return `${label} = ${s0}${k0} ${term1}`;
+
+      // Keep exact U(2) global phase!
+      if (a0 > 0.999) return `${label} = ${fmtUnitPhasePrefix(s[0])}${k0}`;
+      if (a1 > 0.999) return `${label} = ${fmtUnitPhasePrefix(s[1])}${k1}`;
+      return `${label} = ${fmtAmpTerm(s[0], k0, true)} ${fmtAmpTerm(s[1], k1, false)}`;
+    }
+
+    function fmtCanonicalFactored(spinorComp) {
+      const r = blochFromSpinor(spinorComp);
+      const { theta, phi } = anglesFromBloch(r);
+      const alpha = getGlobalPhaseAlpha(spinorComp);
+      const aPi = (alpha / Math.PI).toFixed(2);
+      const gp = Math.abs(alpha) < 1e-3
+        ? ''
+        : (Math.abs(alpha - Math.PI) < 2e-2 ? '(−1)·' : `e^(i${aPi}π)·`);
+
+      if (theta < 1e-3) return `${gp || '+'}|0⟩`;
+      if (Math.abs(theta - Math.PI) < 1e-3) return `${gp || '+'}|1⟩`;
+
+      const ct = Math.cos(theta / 2).toFixed(2);
+      const st = Math.sin(theta / 2).toFixed(2);
+      const pPi = (phi / Math.PI).toFixed(2);
+      const phaseRel = Math.abs(phi) < 1e-3 ? '' : `e^(i${pPi}π)·`;
+      return `${gp}(${ct}|0⟩ + ${phaseRel}${st}|1⟩)`;
     }
 
     // ==================== APP STATE ====================
     const state = {
       basis: 'comp', // 'comp' | 'had'
       states: [
-        spinorFromAngles(0, 0),            // |ψ₁⟩ = |0⟩
-        spinorFromAngles(Math.PI / 2, 0),  // |ψ₂⟩ = |+⟩
+        spinorFromAngles(0, 0, 0),            // |ψ₁⟩ = |0⟩
+        spinorFromAngles(Math.PI / 2, 0, 0),  // |ψ₂⟩ = |+⟩
       ],
       showPsi2: true,
-      target: '0',     // '0' | '1' | 'both'
+      target: '0',       // '0' | '1' | 'both'
+      phasorIdx: 0,      // 0 | 1 (which state is shown in the live phasor dials)
       editIdx: 0,
       inspIdx: 0,
-      gammaDeg: 90,
+      gammaDeg: 180,
       animateGates: true,
+      slowMotion: false,
+      keepGlobalPhaseKet: true,
+      showPhaseHalo: true,
       showGuides: true,
       showTrails: true,
-      trails: [[], []], // array of Bloch vectors
-      history: [],      // snapshots for undo
-      gateLog: [],      // recent gate badges
-      anim: null,       // { startTime, duration, indices, startVecs, endSpinors, axis, angle, label }
+      trails: [[], []],          // 3D Bloch trails
+      phasorStart: [null, null], // Ghost amplitudes before last gate (in comp basis)
+      phasorTrace: [[], []],     // Array of spinors sampled during last gate
+      lastOpInfo: 'Listo',
+      history: [],
+      gateLog: [],
+      anim: null, // { startTime, duration, indices, startSpinors, endSpinors, gateSpec, eigenInfo }
       cam: {
         yaw: 0.65,
         pitch: 0.38,
@@ -1176,7 +1536,12 @@
     // ==================== 3D CANVAS ENGINE ====================
     const canvas = document.getElementById('blochCanvas');
     const ctx = canvas.getContext('2d');
-    let W = 300, H = 300, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const cvP0 = document.getElementById('phasorC0');
+    const cvP1 = document.getElementById('phasorC1');
+    const ctxP0 = cvP0.getContext('2d');
+    const ctxP1 = cvP1.getContext('2d');
+
+    let W = 300, H = 260, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
     function resizeCanvas() {
       const rect = canvas.parentElement.getBoundingClientRect();
@@ -1186,6 +1551,15 @@
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // HiDPI phasor canvases
+      const pSize = 54;
+      [cvP0, cvP1].forEach((c) => {
+        c.width = Math.round(pSize * dpr);
+        c.height = Math.round(pSize * dpr);
+        c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0);
+      });
+
       render();
     }
 
@@ -1205,7 +1579,6 @@
       const sx = v.x * basis.right.x + v.y * basis.right.y + v.z * basis.right.z;
       const sy = v.x * basis.up.x + v.y * basis.up.y + v.z * basis.up.z;
       const depth = v.x * basis.camPos.x + v.y * basis.camPos.y + v.z * basis.camPos.z;
-      // Gentle perspective
       const dist = 4.2;
       const persp = dist / (dist - depth * 0.75);
       return {
@@ -1234,43 +1607,165 @@
       ctx.setLineDash([]);
     }
 
-    function drawArrow(from, to, color, lineWidth = 2.6, headLen = 10) {
+    function drawArrow(context, from, to, color, lineWidth = 2.6, headLen = 10) {
       const dx = to.x - from.x, dy = to.y - from.y;
       const len = Math.hypot(dx, dy);
-      if (len < 1) return;
+      if (len < 1.5) return;
       const ux = dx / len, uy = dy / len;
+      const hl = Math.min(headLen, len * 0.55);
 
-      ctx.beginPath();
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x - ux * (headLen * 0.65), to.y - uy * (headLen * 0.65));
-      ctx.strokeStyle = color;
-      ctx.lineWidth = lineWidth;
-      ctx.lineCap = 'round';
-      ctx.stroke();
+      context.beginPath();
+      context.moveTo(from.x, from.y);
+      context.lineTo(to.x - ux * (hl * 0.65), to.y - uy * (hl * 0.65));
+      context.strokeStyle = color;
+      context.lineWidth = lineWidth;
+      context.lineCap = 'round';
+      context.stroke();
 
-      // Arrowhead
       const px = -uy, py = ux;
-      ctx.beginPath();
-      ctx.moveTo(to.x, to.y);
-      ctx.lineTo(to.x - ux * headLen + px * headLen * 0.42, to.y - uy * headLen + py * headLen * 0.42);
-      ctx.lineTo(to.x - ux * headLen - px * headLen * 0.42, to.y - uy * headLen - py * headLen * 0.42);
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
+      context.beginPath();
+      context.moveTo(to.x, to.y);
+      context.lineTo(to.x - ux * hl + px * hl * 0.42, to.y - uy * hl + py * hl * 0.42);
+      context.lineTo(to.x - ux * hl - px * hl * 0.42, to.y - uy * hl - py * hl * 0.42);
+      context.closePath();
+      context.fillStyle = color;
+      context.fill();
     }
 
-    function getCurrentBlochVec(idx) {
+    function getAnimProgress() {
+      if (!state.anim) return 1;
+      const rawT = Math.min(1, (performance.now() - state.anim.startTime) / state.anim.duration);
+      // Smooth cubic ease in-out
+      return rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+    }
+
+    function getCurrentSpinor(idx) {
       if (state.anim && state.anim.indices.includes(idx)) {
-        const now = performance.now();
-        const rawT = Math.min(1, (now - state.anim.startTime) / state.anim.duration);
-        // Ease in-out cubic
-        const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        const t = getAnimProgress();
         const pos = state.anim.indices.indexOf(idx);
-        return rotateVec3(state.anim.startVecs[pos], state.anim.axis, state.anim.angle * t);
+        const Ut = evalGateAt(state.anim.gateSpec, t);
+        return applyMat2(Ut, state.anim.startSpinors[pos]);
       }
-      return blochFromSpinor(state.states[idx]);
+      return state.states[idx];
     }
 
+    // ==================== LIVE PHASOR RENDERER ====================
+    function drawSinglePhasor(pCtx, zCurr, zStart, tracePts, color) {
+      const S = 54;
+      const cx = S / 2, cy = S / 2;
+      const R = 21;
+      pCtx.clearRect(0, 0, S, S);
+
+      // Unit disk background
+      pCtx.beginPath();
+      pCtx.arc(cx, cy, R, 0, Math.PI * 2);
+      pCtx.fillStyle = '#0b1120';
+      pCtx.fill();
+      pCtx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+      pCtx.lineWidth = 1;
+      pCtx.stroke();
+
+      // Inner 1/sqrt(2) reference circle
+      pCtx.beginPath();
+      pCtx.arc(cx, cy, R * INV_SQRT2, 0, Math.PI * 2);
+      pCtx.strokeStyle = 'rgba(148, 163, 184, 0.13)';
+      pCtx.setLineDash([2, 2]);
+      pCtx.stroke();
+      pCtx.setLineDash([]);
+
+      // Real & Imaginary axes
+      pCtx.beginPath();
+      pCtx.moveTo(cx - R - 2, cy); pCtx.lineTo(cx + R + 2, cy);
+      pCtx.moveTo(cx, cy - R - 2); pCtx.lineTo(cx, cy + R + 2);
+      pCtx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+      pCtx.lineWidth = 0.8;
+      pCtx.stroke();
+
+      // Subtle +1 / -1 ticks
+      pCtx.font = '600 7px system-ui, sans-serif';
+      pCtx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+      pCtx.textAlign = 'right'; pCtx.textBaseline = 'bottom';
+      pCtx.fillText('+1', cx + R + 3, cy - 1);
+      pCtx.textAlign = 'left';
+      pCtx.fillText('−1', cx - R - 3, cy - 1);
+
+      // Amber path trace of amplitude during the gate
+      if (tracePts && tracePts.length > 1) {
+        pCtx.beginPath();
+        for (let i = 0; i < tracePts.length; i++) {
+          const px = cx + tracePts[i].re * R;
+          const py = cy - tracePts[i].im * R;
+          if (i === 0) pCtx.moveTo(px, py);
+          else pCtx.lineTo(px, py);
+        }
+        pCtx.strokeStyle = 'rgba(251, 191, 36, 0.82)';
+        pCtx.lineWidth = 1.6;
+        pCtx.stroke();
+      }
+
+      // Ghost arrow (before last gate)
+      if (zStart && C.abs(zStart) > 0.03) {
+        const gx = cx + zStart.re * R;
+        const gy = cy - zStart.im * R;
+        pCtx.beginPath();
+        pCtx.moveTo(cx, cy);
+        pCtx.lineTo(gx, gy);
+        pCtx.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+        pCtx.lineWidth = 1.2;
+        pCtx.setLineDash([2, 2]);
+        pCtx.stroke();
+        pCtx.setLineDash([]);
+        pCtx.beginPath();
+        pCtx.arc(gx, gy, 2.0, 0, Math.PI * 2);
+        pCtx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+        pCtx.fill();
+      }
+
+      // Live phasor vector
+      const mag = C.abs(zCurr);
+      if (mag > 0.025) {
+        const vx = cx + zCurr.re * R;
+        const vy = cy - zCurr.im * R;
+        drawArrow(pCtx, { x: cx, y: cy }, { x: vx, y: vy }, color, 2.1, 6.5);
+        pCtx.beginPath();
+        pCtx.arc(vx, vy, 2.4, 0, Math.PI * 2);
+        pCtx.fillStyle = '#ffffff';
+        pCtx.fill();
+      } else {
+        pCtx.beginPath();
+        pCtx.arc(cx, cy, 2.3, 0, Math.PI * 2);
+        pCtx.fillStyle = 'rgba(148, 163, 184, 0.5)';
+        pCtx.fill();
+      }
+    }
+
+    function renderPhasors() {
+      const idx = state.phasorIdx;
+      const color = idx === 0 ? '#38bdf8' : '#f472b6';
+      const sCurr = toActiveBasis(getCurrentSpinor(idx), state.basis);
+      const sStart = state.phasorStart[idx] ? toActiveBasis(state.phasorStart[idx], state.basis) : null;
+      const trace0 = state.phasorTrace[idx].map((sp) => toActiveBasis(sp, state.basis)[0]);
+      const trace1 = state.phasorTrace[idx].map((sp) => toActiveBasis(sp, state.basis)[1]);
+
+      drawSinglePhasor(ctxP0, sCurr[0], sStart ? sStart[0] : null, trace0, color);
+      drawSinglePhasor(ctxP1, sCurr[1], sStart ? sStart[1] : null, trace1, color);
+
+      const k0 = state.basis === 'comp' ? '|0⟩' : '|+⟩';
+      const k1 = state.basis === 'comp' ? '|1⟩' : '|−⟩';
+      const m0 = C.abs(sCurr[0]), m1 = C.abs(sCurr[1]);
+
+      document.getElementById('p0Ket').textContent = `c₀ · ${k0}`;
+      document.getElementById('p1Ket').textContent = `c₁ · ${k1}`;
+      document.getElementById('p0Mag').textContent = `|c₀| = ${m0.toFixed(2)}`;
+      document.getElementById('p1Mag').textContent = `|c₁| = ${m1.toFixed(2)}`;
+      document.getElementById('p0Arg').textContent = m0 > 0.01 ? fmtAnglePi(C.arg(sCurr[0])) : '—';
+      document.getElementById('p1Arg').textContent = m1 > 0.01 ? fmtAnglePi(C.arg(sCurr[1])) : '—';
+      document.getElementById('p0Arg').style.color = color;
+      document.getElementById('p1Arg').style.color = color;
+      document.getElementById('phasorOpTag').textContent = state.lastOpInfo;
+    }
+
+    // ==================== MAIN 3D RENDER ====================
     function render() {
       ctx.clearRect(0, 0, W, H);
       const cx = W / 2;
@@ -1278,7 +1773,7 @@
       const R = Math.min(W, H) * 0.355 * state.cam.zoom;
       const camB = getCameraBasis();
 
-      // Sphere shading backdrop
+      // Sphere backdrop
       const grad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.28, R * 0.08, cx, cy, R * 1.05);
       grad.addColorStop(0, 'rgba(56, 189, 248, 0.10)');
       grad.addColorStop(0.65, 'rgba(15, 23, 42, 0.38)');
@@ -1291,7 +1786,7 @@
       ctx.lineWidth = 1.25;
       ctx.stroke();
 
-      // Great circles: Equator (XY), XZ, YZ
+      // Great circles
       const N = 64;
       const eq = [], xz = [], yz = [];
       for (let i = 0; i <= N; i++) {
@@ -1304,7 +1799,7 @@
       drawCurve3D(xz, camB, R, cx, cy, 'rgba(148,163,184,0.22)', 'rgba(148,163,184,0.08)', 0.9);
       drawCurve3D(yz, camB, R, cx, cy, 'rgba(148,163,184,0.22)', 'rgba(148,163,184,0.08)', 0.9);
 
-      // Coordinate axes (highlight active basis axis)
+      // Axes
       const axes = [
         { p: { x: 1, y: 0, z: 0 }, m: { x: -1, y: 0, z: 0 }, lp: '|+⟩ (X)', lm: '|−⟩', active: state.basis === 'had' },
         { p: { x: 0, y: 1, z: 0 }, m: { x: 0, y: -1, z: 0 }, lp: '|+i⟩ (Y)', lm: '|−i⟩', active: false },
@@ -1321,17 +1816,15 @@
         ctx.lineWidth = ax.active ? 1.8 : 1.05;
         ctx.stroke();
 
-        // Pole dots
         ctx.beginPath();
-        ctx.arc(pp.x, pp.y, ax.active ? 3.4 : 2.3, 0, Math.PI * 2);
+        ctx.arc(pp.x, pp.y, ax.active ? 3.3 : 2.2, 0, Math.PI * 2);
         ctx.fillStyle = ax.active ? '#38bdf8' : 'rgba(148,163,184,0.65)';
         ctx.fill();
 
-        // Axis labels slightly extended
         const ext = 1.15;
         const lpPos = project({ x: ax.p.x * ext, y: ax.p.y * ext, z: ax.p.z * ext }, camB, R, cx, cy);
         const lmPos = project({ x: ax.m.x * ext, y: ax.m.y * ext, z: ax.m.z * ext }, camB, R, cx, cy);
-        ctx.font = ax.active ? '700 12px system-ui, sans-serif' : '600 11px system-ui, sans-serif';
+        ctx.font = ax.active ? '700 11.5px system-ui, sans-serif' : '600 10.5px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = ax.active ? '#7dd3fc' : 'rgba(203,213,225,0.78)';
@@ -1342,7 +1835,7 @@
 
       // Active animation rotation axis
       if (state.anim) {
-        const n = state.anim.axis;
+        const n = state.anim.gateSpec.axis;
         const pA = project({ x: n.x * 1.25, y: n.y * 1.25, z: n.z * 1.25 }, camB, R, cx, cy);
         const pB = project({ x: -n.x * 1.25, y: -n.y * 1.25, z: -n.z * 1.25 }, camB, R, cx, cy);
         ctx.beginPath();
@@ -1356,13 +1849,14 @@
       }
 
       const origin = project({ x: 0, y: 0, z: 0 }, camB, R, cx, cy);
+      const tAnim = getAnimProgress();
 
-      // Draw states (back-to-front by depth)
       const activeIndices = state.showPsi2 ? [0, 1] : [0];
       const vecs = activeIndices.map((idx) => {
-        const v = getCurrentBlochVec(idx);
+        const sp = getCurrentSpinor(idx);
+        const v = blochFromSpinor(sp);
         const proj = project(v, camB, R, cx, cy);
-        return { idx, v, proj };
+        return { idx, sp, v, proj };
       }).sort((a, b) => a.proj.depth - b.proj.depth);
 
       for (const item of vecs) {
@@ -1370,12 +1864,12 @@
         const color = idx === 0 ? '#38bdf8' : '#f472b6';
         const colorSoft = idx === 0 ? 'rgba(56,189,248,0.42)' : 'rgba(244,114,182,0.42)';
 
-        // Trail
+        // 3D Bloch Trail
         if (state.showTrails && state.trails[idx].length > 1) {
           drawCurve3D(state.trails[idx], camB, R, cx, cy, colorSoft, 'rgba(148,163,184,0.18)', 1.7);
         }
 
-        // Guides: XY projection + theta/phi arcs
+        // Guides
         if (state.showGuides) {
           const xyProj = project({ x: v.x, y: v.y, z: 0 }, camB, R, cx, cy);
           ctx.beginPath();
@@ -1405,19 +1899,57 @@
         }
 
         // Vector arrow
-        drawArrow(origin, proj, color, 2.8, 10);
+        drawArrow(ctx, origin, proj, color, 2.7, 9.5);
 
-        // Tip glow
+        // Eigenstate live phase halo (when vector stays fixed on Bloch sphere while accumulating phase!)
+        if (state.showPhaseHalo && state.anim && state.anim.eigenInfo[idx]) {
+          const totalPhase = state.anim.eigenInfo[idx].totalPhase;
+          const swept = totalPhase * tAnim;
+          const hr = 18;
+          ctx.beginPath();
+          ctx.arc(proj.x, proj.y, hr, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.22)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.beginPath();
+          // Canvas angles go clockwise; invert sign so +phase sweeps counterclockwise like complex plane
+          const startA = 0;
+          const endA = -swept;
+          ctx.arc(proj.x, proj.y, hr, startA, endA, swept > 0);
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+
+          // Moving phase dot on halo
+          const hx = proj.x + Math.cos(endA) * hr;
+          const hy = proj.y + Math.sin(endA) * hr;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fill();
+
+          // Live phase sweep text
+          const piSwept = (swept / Math.PI).toFixed(2);
+          const signStr = swept >= 0 ? '+' : '';
+          ctx.font = '700 10.5px ui-monospace, monospace';
+          ctx.fillStyle = '#fbbf24';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`Δα = ${signStr}${piSwept}π`, proj.x, proj.y + hr + 4);
+        }
+
+        // Tip dot
         ctx.beginPath();
-        ctx.arc(proj.x, proj.y, 4.5, 0, Math.PI * 2);
+        ctx.arc(proj.x, proj.y, 4.3, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
         ctx.lineWidth = 1.5;
         ctx.strokeStyle = '#ffffff';
         ctx.stroke();
 
-        // State tag near tip
-        ctx.font = '700 12px system-ui, sans-serif';
+        ctx.font = '700 11.5px system-ui, sans-serif';
         ctx.fillStyle = color;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'bottom';
@@ -1426,26 +1958,31 @@
 
       // Origin point
       ctx.beginPath();
-      ctx.arc(origin.x, origin.y, 2.8, 0, Math.PI * 2);
+      ctx.arc(origin.x, origin.y, 2.6, 0, Math.PI * 2);
       ctx.fillStyle = '#f8fafc';
       ctx.fill();
+
+      // Update live overlay chips & phasors in lockstep with 3D frame
+      renderPhasors();
+      updateOverlayChips(true);
     }
 
     // ==================== ANIMATION LOOP ====================
     function stepAnimation() {
       if (!state.anim) return;
-      const now = performance.now();
-      const rawT = Math.min(1, (now - state.anim.startTime) / state.anim.duration);
+      const rawT = Math.min(1, (performance.now() - state.anim.startTime) / state.anim.duration);
+      const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
 
-      // Record trail samples
-      if (state.showTrails) {
-        const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
-        state.anim.indices.forEach((idx, pos) => {
-          const v = rotateVec3(state.anim.startVecs[pos], state.anim.axis, state.anim.angle * t);
-          state.trails[idx].push(v);
-          if (state.trails[idx].length > 180) state.trails[idx].shift();
-        });
-      }
+      const Ut = evalGateAt(state.anim.gateSpec, t);
+      state.anim.indices.forEach((idx, pos) => {
+        const sp = applyMat2(Ut, state.anim.startSpinors[pos]);
+        state.phasorTrace[idx].push(sp);
+        if (state.phasorTrace[idx].length > 220) state.phasorTrace[idx].shift();
+        if (state.showTrails) {
+          state.trails[idx].push(blochFromSpinor(sp));
+          if (state.trails[idx].length > 240) state.trails[idx].shift();
+        }
+      });
 
       if (rawT >= 1) {
         state.anim.indices.forEach((idx, pos) => {
@@ -1530,7 +2067,7 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
     }
 
     function pushHistory(label) {
@@ -1545,8 +2082,15 @@
       }
     }
 
+    function setPhasorFocus(idx) {
+      state.phasorIdx = idx;
+      document.querySelectorAll('#phasorStateSeg .mini-pill').forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.pstate) === idx);
+      });
+      renderPhasors();
+    }
+
     function executeGate(gateName) {
-      // Finish any in-flight animation cleanly
       if (state.anim) {
         state.anim.indices.forEach((idx, pos) => {
           state.states[idx] = state.anim.endSpinors[pos];
@@ -1555,45 +2099,80 @@
       }
 
       const gammaRad = (state.gammaDeg * Math.PI) / 180;
-      const g = makeGate(gateName, gammaRad);
+      const g = makeGateSpec(gateName, gammaRad);
       let indices = [];
-      if (state.target === '0') indices = [0];
-      else if (state.target === '1') {
+      if (state.target === '0') {
+        indices = [0];
+        setPhasorFocus(0);
+      } else if (state.target === '1') {
         if (!state.showPsi2) {
           state.showPsi2 = true;
           document.getElementById('showPsi2Toggle').checked = true;
         }
         indices = [1];
+        setPhasorFocus(1);
       } else {
         indices = state.showPsi2 ? [0, 1] : [0];
       }
 
-      const tgtLabel = state.target === 'both' ? 'ambos' : (state.target === '0' ? '|ψ₁⟩' : '|ψ₂⟩');
-      pushHistory(`${g.label}`);
-      showToast(`${g.label} → ${tgtLabel}`);
+      pushHistory(g.label);
+      state.lastOpInfo = g.label;
+      showToast(g.formula);
 
-      const startVecs = indices.map((i) => blochFromSpinor(state.states[i]));
-      const endSpinors = indices.map((i) => applyMat2(g.mat, state.states[i]));
+      const U1 = evalGateAt(g, 1);
+      const startSpinors = indices.map((i) => [
+        C.make(state.states[i][0].re, state.states[i][0].im),
+        C.make(state.states[i][1].re, state.states[i][1].im),
+      ]);
+      const endSpinors = startSpinors.map((sp) => applyMat2(U1, sp));
 
-      if (state.animateGates && Math.abs(g.angle) > 1e-4) {
+      // Record ghost starting amplitudes and clear previous phasor trace
+      indices.forEach((idx, pos) => {
+        state.phasorStart[idx] = startSpinors[pos];
+        state.phasorTrace[idx] = [startSpinors[pos]];
+      });
+
+      // Detect eigenstates along gate axis for 3D phase halo:
+      // U(t)|psi> = exp(i*(delta - s*angle/2)*t)|psi>, where s = r · n
+      const eigenInfo = {};
+      indices.forEach((idx, pos) => {
+        const r = blochFromSpinor(startSpinors[pos]);
+        const dot = r.x * g.axis.x + r.y * g.axis.y + r.z * g.axis.z;
+        if (Math.abs(dot) > 0.98) {
+          const s = dot >= 0 ? 1 : -1;
+          const totalPhase = g.delta - (s * g.angle) / 2;
+          if (Math.abs(totalPhase) > 1e-3) {
+            eigenInfo[idx] = { totalPhase };
+          }
+        }
+      });
+
+      const hasVisualChange = Math.abs(g.angle) > 1e-4 || Math.abs(g.delta) > 1e-4;
+      if (state.animateGates && hasVisualChange) {
+        const baseDur = Math.max(620, Math.min(2000, 420 + Math.abs(g.angle) * 230));
+        const duration = state.slowMotion ? baseDur * 2.2 : baseDur;
         state.anim = {
           startTime: performance.now(),
-          duration: 460,
+          duration,
           indices,
-          startVecs,
+          startSpinors,
           endSpinors,
-          axis: g.axis,
-          angle: g.angle,
-          label: g.label,
+          gateSpec: g,
+          eigenInfo,
         };
         updateHistoryUI();
         requestAnimationFrame(stepAnimation);
       } else {
+        // Sample clean trace even without animation so phasor path is visible
         indices.forEach((idx, pos) => {
-          state.states[idx] = endSpinors[pos];
-          if (state.showTrails) {
-            state.trails[idx].push(startVecs[pos], blochFromSpinor(endSpinors[pos]));
+          const trace = [];
+          for (let k = 0; k <= 36; k++) {
+            const sp = applyMat2(evalGateAt(g, k / 36), startSpinors[pos]);
+            trace.push(sp);
+            if (state.showTrails) state.trails[idx].push(blochFromSpinor(sp));
           }
+          state.phasorTrace[idx] = trace;
+          state.states[idx] = endSpinors[pos];
         });
         updateAllUI();
         render();
@@ -1604,7 +2183,7 @@
     function updateHistoryUI() {
       const strip = document.getElementById('historyStrip');
       if (state.gateLog.length === 0) {
-        strip.innerHTML = '<span style="font-size:0.76rem; color:var(--muted);">Sin puertas aplicadas aún.</span>';
+        strip.innerHTML = '<span style="font-size:0.75rem; color:var(--muted);">Sin puertas aplicadas aún.</span>';
       } else {
         strip.innerHTML = state.gateLog.map((g) => `<span class="hist-pill">${g}</span>`).join('');
       }
@@ -1644,22 +2223,26 @@
       const idx = state.editIdx;
       const r = blochFromSpinor(state.states[idx]);
       const { theta, phi } = anglesFromBloch(r);
+      const alpha = getGlobalPhaseAlpha(state.states[idx]);
       const tDeg = (theta * 180) / Math.PI;
       const pDeg = (phi * 180) / Math.PI;
+      const aDeg = (alpha * 180) / Math.PI;
 
       document.getElementById('thetaSlider').value = tDeg.toFixed(1);
       document.getElementById('phiSlider').value = pDeg.toFixed(1);
+      document.getElementById('alphaSlider').value = aDeg.toFixed(0);
       document.getElementById('thetaVal').textContent = `${tDeg.toFixed(1)}° (${(theta / Math.PI).toFixed(2)}π)`;
       document.getElementById('phiVal').textContent = `${pDeg.toFixed(1)}° (${(phi / Math.PI).toFixed(2)}π)`;
+      document.getElementById('alphaVal').textContent = `${aDeg.toFixed(0)}° (${(alpha / Math.PI).toFixed(2)}π)`;
 
       const isComp = state.basis === 'comp';
       const k0 = isComp ? '|0⟩' : '|+⟩';
       const k1 = isComp ? '|1⟩' : '|−⟩';
       document.getElementById('ampCardTitle').textContent = `Amplitudes en {${k0}, ${k1}}`;
-      document.getElementById('lblA0Re').textContent = `Re(α) en ${k0}`;
-      document.getElementById('lblA0Im').textContent = `Im(α) en ${k0}`;
-      document.getElementById('lblA1Re').textContent = `Re(β) en ${k1}`;
-      document.getElementById('lblA1Im').textContent = `Im(β) en ${k1}`;
+      document.getElementById('lblA0Re').textContent = `Re(c₀) en ${k0}`;
+      document.getElementById('lblA0Im').textContent = `Im(c₀) en ${k0}`;
+      document.getElementById('lblA1Re').textContent = `Re(c₁) en ${k1}`;
+      document.getElementById('lblA1Im').textContent = `Im(c₁) en ${k1}`;
 
       const sb = toActiveBasis(state.states[idx], state.basis);
       document.getElementById('inA0Re').value = Number(sb[0].re.toFixed(3));
@@ -1676,7 +2259,8 @@
       const lbl = idx === 0 ? '|ψ₁⟩' : '|ψ₂⟩';
 
       document.getElementById('inspBasisTag').textContent = `Base {${k0}, ${k1}}`;
-      document.getElementById('inspKet').textContent = fmtKet(state.states[idx], state.basis, lbl);
+      document.getElementById('inspKet').textContent = fmtKet(state.states[idx], state.basis, lbl, true);
+      document.getElementById('inspCanon').textContent = fmtCanonicalFactored(state.states[idx]);
 
       const sb = toActiveBasis(state.states[idx], state.basis);
       const p0 = C.abs2(sb[0]);
@@ -1727,19 +2311,22 @@
       }
     }
 
-    function updateOverlayChips() {
-      document.getElementById('chipPsi1Text').textContent = fmtKet(state.states[0], state.basis, '|ψ₁⟩');
+    function updateOverlayChips(live = false) {
+      const s0 = live ? getCurrentSpinor(0) : state.states[0];
+      const s1 = live ? getCurrentSpinor(1) : state.states[1];
+      document.getElementById('chipPsi1Text').textContent = fmtKet(s0, state.basis, '|ψ₁⟩', state.keepGlobalPhaseKet);
       const chip2 = document.getElementById('chipPsi2');
       chip2.style.display = state.showPsi2 ? 'inline-flex' : 'none';
-      document.getElementById('chipPsi2Text').textContent = fmtKet(state.states[1], state.basis, '|ψ₂⟩');
+      document.getElementById('chipPsi2Text').textContent = fmtKet(s1, state.basis, '|ψ₂⟩', state.keepGlobalPhaseKet);
     }
 
     function updateAllUI() {
-      updateOverlayChips();
+      updateOverlayChips(false);
       updateStateEditorUI();
       updateInspectorUI();
       updateMatricesUI();
       updateHistoryUI();
+      renderPhasors();
     }
 
     // ==================== EVENT WIRING ====================
@@ -1775,11 +2362,27 @@
       });
     });
 
+    // Phasor state focus pills
+    document.querySelectorAll('#phasorStateSeg .mini-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.pstate);
+        if (idx === 1 && !state.showPsi2) {
+          state.showPsi2 = true;
+          document.getElementById('showPsi2Toggle').checked = true;
+          updateOverlayChips();
+          render();
+        }
+        setPhasorFocus(idx);
+      });
+    });
+
     // Target state selector
     document.querySelectorAll('#targetSeg .seg-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.target = btn.dataset.target;
         document.querySelectorAll('#targetSeg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        if (state.target === '0') setPhasorFocus(0);
+        else if (state.target === '1') setPhasorFocus(1);
       });
     });
 
@@ -1791,7 +2394,7 @@
       btn.addEventListener('click', () => executeGate(btn.dataset.rot));
     });
 
-    // Gamma slider & presets
+    // Gamma slider & presets (up to 4pi)
     const gammaSlider = document.getElementById('gammaSlider');
     function updateGammaLabel() {
       const d = state.gammaDeg;
@@ -1817,14 +2420,20 @@
       const snap = state.history.pop();
       state.states = snap.states;
       state.trails = snap.trails;
+      state.phasorStart = [null, null];
+      state.phasorTrace = [[], []];
       state.gateLog.pop();
+      state.lastOpInfo = 'Deshecho';
       updateAllUI();
       render();
     });
 
     document.getElementById('clearTrailBtn').addEventListener('click', () => {
       state.trails = [[], []];
+      state.phasorStart = [null, null];
+      state.phasorTrace = [[], []];
       state.gateLog = [];
+      state.lastOpInfo = 'Listo';
       updateHistoryUI();
       render();
     });
@@ -1834,27 +2443,61 @@
       btn.addEventListener('click', () => {
         state.editIdx = Number(btn.dataset.edit);
         document.querySelectorAll('#editStateSeg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        setPhasorFocus(state.editIdx);
         updateStateEditorUI();
       });
     });
 
     document.getElementById('showPsi2Toggle').addEventListener('change', (e) => {
       state.showPsi2 = e.target.checked;
+      if (!state.showPsi2 && state.phasorIdx === 1) setPhasorFocus(0);
       updateAllUI();
       render();
     });
 
-    // Angle sliders
+    // Angle & global phase sliders
     function onAngleInput() {
       const th = (Number(document.getElementById('thetaSlider').value) * Math.PI) / 180;
       const ph = (Number(document.getElementById('phiSlider').value) * Math.PI) / 180;
-      state.states[state.editIdx] = spinorFromAngles(th, ph);
+      const al = (Number(document.getElementById('alphaSlider').value) * Math.PI) / 180;
+      state.states[state.editIdx] = spinorFromAngles(th, ph, al);
       state.trails[state.editIdx] = [];
+      state.phasorStart[state.editIdx] = null;
+      state.phasorTrace[state.editIdx] = [];
+      state.lastOpInfo = 'Manual';
       updateAllUI();
       render();
     }
     document.getElementById('thetaSlider').addEventListener('input', onAngleInput);
     document.getElementById('phiSlider').addEventListener('input', onAngleInput);
+    document.getElementById('alphaSlider').addEventListener('input', onAngleInput);
+
+    // Quick global phase multipliers
+    function multiplyGlobalPhase(angleRad, tag) {
+      const idx = state.editIdx;
+      pushHistory(tag);
+      const start = [C.make(state.states[idx][0].re, state.states[idx][0].im), C.make(state.states[idx][1].re, state.states[idx][1].im)];
+      state.phasorStart[idx] = start;
+      const trace = [];
+      for (let k = 0; k <= 32; k++) {
+        const gp = C.expI(angleRad * (k / 32));
+        trace.push([C.mul(gp, start[0]), C.mul(gp, start[1])]);
+      }
+      state.phasorTrace[idx] = trace;
+      state.states[idx] = trace[trace.length - 1];
+      state.lastOpInfo = tag;
+      showToast(`Fase global ${tag}`);
+      updateAllUI();
+      render();
+    }
+
+    document.getElementById('mulMinusBtn').addEventListener('click', () => multiplyGlobalPhase(Math.PI, '×(−1)'));
+    document.getElementById('mulIBtn').addEventListener('click', () => multiplyGlobalPhase(Math.PI / 2, '×i'));
+    document.getElementById('resetPhaseBtn').addEventListener('click', () => {
+      const idx = state.editIdx;
+      const a = getGlobalPhaseAlpha(state.states[idx]);
+      multiplyGlobalPhase(-a, 'α=0');
+    });
 
     // State presets
     const presetMap = {
@@ -1869,8 +2512,11 @@
       btn.addEventListener('click', () => {
         const [th, ph] = presetMap[btn.dataset.preset];
         pushHistory();
-        state.states[state.editIdx] = spinorFromAngles(th, ph);
+        state.states[state.editIdx] = spinorFromAngles(th, ph, 0);
         state.trails[state.editIdx] = [];
+        state.phasorStart[state.editIdx] = null;
+        state.phasorTrace[state.editIdx] = [];
+        state.lastOpInfo = `|${btn.dataset.preset}⟩`;
         updateAllUI();
         render();
       });
@@ -1882,8 +2528,11 @@
       const th = Math.acos(z);
       const ph = 2 * Math.PI * Math.random();
       pushHistory();
-      state.states[state.editIdx] = spinorFromAngles(th, ph);
+      state.states[state.editIdx] = spinorFromAngles(th, ph, 0);
       state.trails[state.editIdx] = [];
+      state.phasorStart[state.editIdx] = null;
+      state.phasorTrace[state.editIdx] = [];
+      state.lastOpInfo = 'Aleatorio';
       updateAllUI();
       render();
     });
@@ -1899,6 +2548,9 @@
       pushHistory();
       state.states[state.editIdx] = fromActiveBasis(normalizeSpinor([a0, a1]), state.basis);
       state.trails[state.editIdx] = [];
+      state.phasorStart[state.editIdx] = null;
+      state.phasorTrace[state.editIdx] = [];
+      state.lastOpInfo = 'Amplitudes';
       updateAllUI();
       render();
       showToast('Estado normalizado');
@@ -1915,6 +2567,12 @@
 
     // Visual toggles
     document.getElementById('animToggle').addEventListener('change', (e) => { state.animateGates = e.target.checked; });
+    document.getElementById('slowToggle').addEventListener('change', (e) => { state.slowMotion = e.target.checked; });
+    document.getElementById('globalPhaseKetToggle').addEventListener('change', (e) => {
+      state.keepGlobalPhaseKet = e.target.checked;
+      updateOverlayChips(false);
+    });
+    document.getElementById('haloToggle').addEventListener('change', (e) => { state.showPhaseHalo = e.target.checked; render(); });
     document.getElementById('guidesToggle').addEventListener('change', (e) => { state.showGuides = e.target.checked; render(); });
     document.getElementById('trailsToggle').addEventListener('change', (e) => { state.showTrails = e.target.checked; render(); });
 
@@ -1945,6 +2603,7 @@
     });
 
     // Initial render
+    updateGammaLabel();
     updateAllUI();
     resizeCanvas();
   })();

@@ -1,7 +1,7 @@
 {
   "name": "Simulador Esfera de Bloch",
   "short_name": "Bloch 3D",
-  "description": "Simulador cuántico interactivo de la Esfera de Bloch con dos estados, puertas cuánticas y cambio de base.",
+  "description": "Simulador cuántico interactivo de la Esfera de Bloch con evolución exacta en U(2), fasores de fase global, dos estados y cambio de base.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
