@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="description" content="Simulador interactivo de la Esfera de Bloch con dos estados, puertas cuánticas y cambio de base." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Bloch 3D · Simulador Cuántico</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-panel: #111827;
+      --bg-card: #161f33;
+      --bg-elev: #1e293b;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --psi1: #38bdf8;
+      --psi2: #f472b6;
+      --amber: #fbbf24;
+      --green: #34d399;
+      --danger: #f87171;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--psi1), var(--psi2));
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .basis-switch {
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 2px;
+    }
+
+    .basis-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .basis-btn.active {
+      background: var(--bg-elev);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+    }
+
+    .install-btn {
+      display: none;
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      background: rgba(52, 211, 153, 0.14);
+      color: var(--green);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .install-btn.show { display: inline-flex; align-items: center; gap: 4px; }
+
+    /* Main split workspace */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Canvas Stage */
+    .stage {
+      position: relative;
+      height: 44dvh;
+      min-height: 230px;
+      width: 100%;
+      background: radial-gradient(circle at 50% 45%, #131d33 0%, #0b0f19 72%);
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    canvas#blochCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    canvas#blochCanvas:active { cursor: grabbing; }
+
+    /* Floating controls on stage */
+    .stage-overlay-top {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 6px;
+    }
+
+    .state-badges {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .ket-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(11, 15, 25, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      max-width: 66vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.p1 { background: var(--psi1); }
+    .dot.p2 { background: var(--psi2); }
+
+    .cam-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 4px;
+      pointer-events: auto;
+    }
+
+    .cam-btn {
+      border: 1px solid var(--border);
+      background: rgba(17, 24, 39, 0.8);
+      backdrop-filter: blur(6px);
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .cam-btn:active { background: var(--bg-elev); transform: scale(0.96); }
+
+    .stage-hint {
+      position: absolute;
+      bottom: 6px;
+      right: 10px;
+      font-size: 0.68rem;
+      color: rgba(148, 163, 184, 0.75);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .stage-gate-toast {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.16);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      color: var(--amber);
+      font-size: 0.72rem;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+    .stage-gate-toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Control Deck */
+    .deck {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      background: var(--bg-panel);
+    }
+
+    .deck-content {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
+
+    /* Bottom Navigation Bar (Mobile) */
+    .tabbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #0d1322;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 9px 4px 10px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .tab-btn .icon { font-size: 1rem; line-height: 1; }
+    .tab-btn.active { color: var(--accent); }
+    .tab-btn.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 20%;
+      right: 20%;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 0 0 4px 4px;
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .segmented {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 7px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .seg-btn.active { background: var(--bg-elev); color: var(--text); }
+    .seg-btn.active.p1 { color: var(--psi1); box-shadow: inset 0 0 0 1px rgba(56,189,248,0.4); }
+    .seg-btn.active.p2 { color: var(--psi2); box-shadow: inset 0 0 0 1px rgba(244,114,182,0.4); }
+    .seg-btn.active.both { color: var(--amber); box-shadow: inset 0 0 0 1px rgba(251,191,36,0.4); }
+
+    /* Gate Grid */
+    .gate-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .gate-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 6px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 48px;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .gate-btn span {
+      font-size: 0.64rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .gate-btn:active { transform: scale(0.95); border-color: var(--accent); }
+    .gate-btn.primary { border-color: rgba(56, 189, 248, 0.35); }
+    .gate-btn.rot { border-color: rgba(251, 191, 36, 0.35); font-size: 0.9rem; }
+
+    .rot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    /* Sliders */
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 28px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      flex: 1 1 auto;
+      text-align: center;
+    }
+    .chip-btn:active { transform: scale(0.96); border-color: var(--accent); }
+    .chip-btn.danger { color: var(--danger); border-color: rgba(248, 113, 113, 0.35); }
+
+    /* Inputs for complex amplitudes */
+    .amp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .field label {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    .field input {
+      width: 100%;
+      padding: 8px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+    .field input:focus { outline: none; border-color: var(--accent); }
+
+    /* Toggle switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.82rem;
+    }
+
+    input[type="checkbox"].toggle {
+      appearance: none;
+      width: 42px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      position: relative;
+      cursor: pointer;
+      transition: background 0.18s ease;
+      flex-shrink: 0;
+    }
+    input[type="checkbox"].toggle::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 0.18s ease, background 0.18s ease;
+    }
+    input[type="checkbox"].toggle:checked {
+      background: rgba(56, 189, 248, 0.25);
+      border-color: var(--accent);
+    }
+    input[type="checkbox"].toggle:checked::after {
+      transform: translateX(18px);
+      background: var(--accent);
+    }
+
+    /* History strip */
+    .history-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-height: 24px;
+      align-items: center;
+    }
+    .hist-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--amber);
+    }
+
+    /* Inspector metrics */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .metric-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .metric-box .lbl { font-size: 0.7rem; color: var(--muted); }
+    .metric-box .val { font-size: 0.84rem; font-weight: 700; }
+
+    .prob-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .prob-row {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .prob-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+    }
+    .bar-bg {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--psi1);
+      transition: width 0.15s ease;
+    }
+    .bar-fill.p2 { background: var(--psi2); }
+
+    /* Matrices */
+    .mat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .mat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .mat-name {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .matrix {
+      display: inline-grid;
+      grid-template-columns: auto auto;
+      gap: 4px 12px;
+      padding: 5px 10px;
+      border-left: 2px solid var(--muted);
+      border-right: 2px solid var(--muted);
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+    .rho-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    /* Desktop / Tablet Landscape layout */
+    @media (min-width: 900px) {
+      .workspace {
+        flex-direction: row;
+      }
+      .stage {
+        height: 100%;
+        flex: 1;
+        border-bottom: none;
+        border-right: 1px solid var(--border);
+      }
+      .deck {
+        width: 420px;
+        flex: none;
+        flex-direction: column-reverse;
+      }
+      .tabbar {
+        border-top: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .tab-btn.active::before {
+        top: auto;
+        bottom: 0;
+      }
+      .ket-chip { max-width: 360px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Esfera de Bloch</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="installBtn" class="install-btn" type="button">⬇ Instalar</button>
+        <div class="basis-switch" role="group" aria-label="Base activa">
+          <button class="basis-btn active" data-basis="comp" type="button">{|0⟩,|1⟩}</button>
+          <button class="basis-btn" data-basis="had" type="button">{|+⟩,|−⟩}</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage">
+        <canvas id="blochCanvas"></canvas>
+
+        <div class="stage-overlay-top">
+          <div class="state-badges">
+            <div class="ket-chip" id="chipPsi1"><span class="dot p1"></span><span id="chipPsi1Text">|ψ₁⟩ = |0⟩</span></div>
+            <div class="ket-chip" id="chipPsi2"><span class="dot p2"></span><span id="chipPsi2Text">|ψ₂⟩ = |+⟩</span></div>
+          </div>
+          <div class="cam-pills">
+            <button class="cam-btn" data-cam="iso" type="button">Iso</button>
+            <button class="cam-btn" data-cam="x" type="button">X</button>
+            <button class="cam-btn" data-cam="y" type="button">Y</button>
+            <button class="cam-btn" data-cam="z" type="button">Z</button>
+          </div>
+        </div>
+
+        <div id="gateToast" class="stage-gate-toast">H aplicada</div>
+        <div class="stage-hint">1 dedo: rotar · 2 dedos: zoom</div>
+      </section>
+
+      <section class="deck">
+        <div class="deck-content">
+          <!-- TAB 1: PUERTAS -->
+          <div class="tab-pane active" id="tab-gates">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Aplicar sobre</span>
+                <label class="switch-row" style="gap:6px; font-size:0.76rem; color:var(--muted);">
+                  Animar
+                  <input id="animToggle" class="toggle" type="checkbox" checked />
+                </label>
+              </div>
+              <div class="segmented" id="targetSeg">
+                <button class="seg-btn active p1" data-target="0" type="button">|ψ₁⟩</button>
+                <button class="seg-btn p2" data-target="1" type="button">|ψ₂⟩</button>
+                <button class="seg-btn both" data-target="both" type="button">Ambos</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Puertas elementales</span>
+              </div>
+              <div class="gate-grid">
+                <button class="gate-btn primary" data-gate="H" type="button">H<span>Hadamard</span></button>
+                <button class="gate-btn primary" data-gate="X" type="button">X<span>Pauli-X</span></button>
+                <button class="gate-btn primary" data-gate="Y" type="button">Y<span>Pauli-Y</span></button>
+                <button class="gate-btn primary" data-gate="Z" type="button">Z<span>Pauli-Z</span></button>
+                <button class="gate-btn" data-gate="S" type="button">S<span>+π/2 Z</span></button>
+                <button class="gate-btn" data-gate="Sdag" type="button">S†<span>−π/2 Z</span></button>
+                <button class="gate-btn" data-gate="T" type="button">T<span>+π/4 Z</span></button>
+                <button class="gate-btn" data-gate="Tdag" type="button">T†<span>−π/4 Z</span></button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Rotaciones paramétricas</span>
+                <span id="gammaLabel" class="mono" style="font-size:0.82rem; color:var(--amber);">γ = 90° (π/2)</span>
+              </div>
+              <input id="gammaSlider" type="range" min="-180" max="180" step="1" value="90" />
+              <div class="preset-row">
+                <button class="chip-btn" data-gamma="-90" type="button">−π/2</button>
+                <button class="chip-btn" data-gamma="45" type="button">π/4</button>
+                <button class="chip-btn" data-gamma="90" type="button">π/2</button>
+                <button class="chip-btn" data-gamma="180" type="button">π</button>
+              </div>
+              <div class="rot-grid">
+                <button class="gate-btn rot" data-rot="Rx" type="button">R<sub>x</sub>(γ)</button>
+                <button class="gate-btn rot" data-rot="Ry" type="button">R<sub>y</sub>(γ)</button>
+                <button class="gate-btn rot" data-rot="Rz" type="button">R<sub>z</sub>(γ)</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Historial</span>
+                <div style="display:flex; gap:6px;">
+                  <button id="undoBtn" class="chip-btn" style="padding:5px 9px;" type="button">↶ Deshacer</button>
+                  <button id="clearTrailBtn" class="chip-btn danger" style="padding:5px 9px;" type="button">Limpiar</button>
+                </div>
+              </div>
+              <div id="historyStrip" class="history-strip">
+                <span style="font-size:0.76rem; color:var(--muted);">Sin puertas aplicadas aún.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: ESTADOS -->
+          <div class="tab-pane" id="tab-states">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Estado en edición</span>
+                <label class="switch-row" style="gap:6px; font-size:0.78rem; color:var(--psi2);">
+                  Mostrar |ψ₂⟩
+                  <input id="showPsi2Toggle" class="toggle" type="checkbox" checked />
+                </label>
+              </div>
+              <div class="segmented" id="editStateSeg">
+                <button class="seg-btn active p1" data-edit="0" type="button">|ψ₁⟩ (Cian)</button>
+                <button class="seg-btn p2" data-edit="1" type="button">|ψ₂⟩ (Rosa)</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Ángulos de Bloch</span>
+                <button id="randStateBtn" class="chip-btn" style="flex:0; padding:5px 9px;" type="button">🎲 Aleatorio</button>
+              </div>
+              <div class="slider-row">
+                <div class="slider-head">
+                  <span>Colatitud θ ∈ [0, π]</span>
+                  <span id="thetaVal" class="mono" style="color:var(--accent);">0.0° (0.00π)</span>
+                </div>
+                <input id="thetaSlider" type="range" min="0" max="180" step="0.5" value="0" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-head">
+                  <span>Azimut φ ∈ [0, 2π)</span>
+                  <span id="phiVal" class="mono" style="color:var(--accent);">0.0° (0.00π)</span>
+                </div>
+                <input id="phiSlider" type="range" min="0" max="360" step="0.5" value="0" />
+              </div>
+              <div class="preset-row">
+                <button class="chip-btn" data-preset="0" type="button">|0⟩</button>
+                <button class="chip-btn" data-preset="1" type="button">|1⟩</button>
+                <button class="chip-btn" data-preset="+" type="button">|+⟩</button>
+                <button class="chip-btn" data-preset="-" type="button">|−⟩</button>
+                <button class="chip-btn" data-preset="+i" type="button">|+i⟩</button>
+                <button class="chip-btn" data-preset="-i" type="button">|−i⟩</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title" id="ampCardTitle">Amplitudes en {|0⟩, |1⟩}</span>
+              </div>
+              <div class="amp-grid">
+                <div class="field">
+                  <label id="lblA0Re">Re(α) en |0⟩</label>
+                  <input id="inA0Re" type="number" step="0.1" value="1" />
+                </div>
+                <div class="field">
+                  <label id="lblA0Im">Im(α) en |0⟩</label>
+                  <input id="inA0Im" type="number" step="0.1" value="0" />
+                </div>
+                <div class="field">
+                  <label id="lblA1Re">Re(β) en |1⟩</label>
+                  <input id="inA1Re" type="number" step="0.1" value="0" />
+                </div>
+                <div class="field">
+                  <label id="lblA1Im">Im(β) en |1⟩</label>
+                  <input id="inA1Im" type="number" step="0.1" value="0" />
+                </div>
+              </div>
+              <button id="applyAmpBtn" class="chip-btn" style="border-color:rgba(56,189,248,0.45); color:var(--accent);" type="button">
+                Normalizar y aplicar estado
+              </button>
+            </div>
+          </div>
+
+          <!-- TAB 3: INSPECTOR -->
+          <div class="tab-pane" id="tab-inspector">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Inspector cuántico</span>
+                <span id="inspBasisTag" class="mono" style="font-size:0.74rem; color:var(--accent);">Base {|0⟩, |1⟩}</span>
+              </div>
+              <div class="segmented" id="inspStateSeg">
+                <button class="seg-btn active p1" data-insp="0" type="button">|ψ₁⟩</button>
+                <button class="seg-btn p2" data-insp="1" type="button">|ψ₂⟩</button>
+              </div>
+              <div class="metric-box">
+                <span class="lbl">Vector de estado</span>
+                <span id="inspKet" class="val mono" style="font-size:0.86rem; word-break:break-word;">|ψ₁⟩ = |0⟩</span>
+              </div>
+              <div class="prob-bar-wrap">
+                <div class="prob-row">
+                  <div class="prob-head"><span id="probLbl0">P(|0⟩)</span><span id="probVal0" class="mono">100.0%</span></div>
+                  <div class="bar-bg"><div id="probBar0" class="bar-fill" style="width:100%"></div></div>
+                </div>
+                <div class="prob-row">
+                  <div class="prob-head"><span id="probLbl1">P(|1⟩)</span><span id="probVal1" class="mono">0.0%</span></div>
+                  <div class="bar-bg"><div id="probBar1" class="bar-fill" style="width:0%"></div></div>
+                </div>
+              </div>
+              <div class="metric-grid">
+                <div class="metric-box">
+                  <span class="lbl">Vector de Bloch (x, y, z)</span>
+                  <span id="inspBloch" class="val mono">(0.00, 0.00, 1.00)</span>
+                </div>
+                <div class="metric-box">
+                  <span class="lbl">Ángulos (θ, φ)</span>
+                  <span id="inspAngles" class="val mono">(0.0°, 0.0°)</span>
+                </div>
+              </div>
+              <div>
+                <span class="lbl" style="font-size:0.72rem; color:var(--muted);">Matriz de densidad ρ = |ψ⟩⟨ψ| en base activa</span>
+                <div class="rho-wrap">
+                  <span class="mono" style="font-size:0.8rem; color:var(--muted);">ρ =</span>
+                  <div class="matrix" id="rhoMatrix">
+                    <span>1.00</span><span>0.00</span>
+                    <span>0.00</span><span>0.00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card" id="compareCard">
+              <div class="card-header">
+                <span class="card-title">Relación |ψ₁⟩ ↔ |ψ₂⟩</span>
+              </div>
+              <div class="metric-grid">
+                <div class="metric-box">
+                  <span class="lbl">Producto interno ⟨ψ₁|ψ₂⟩</span>
+                  <span id="cmpInner" class="val mono">0.71</span>
+                </div>
+                <div class="metric-box">
+                  <span class="lbl">Fidelidad |⟨ψ₁|ψ₂⟩|²</span>
+                  <span id="cmpFid" class="val mono">0.500</span>
+                </div>
+                <div class="metric-box">
+                  <span class="lbl">Ángulo en Bloch Δα</span>
+                  <span id="cmpAng" class="val mono">90.0°</span>
+                </div>
+                <div class="metric-box">
+                  <span class="lbl">Distancia de traza D(ρ₁,ρ₂)</span>
+                  <span id="cmpTrace" class="val mono">0.707</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: MATRICES -->
+          <div class="tab-pane" id="tab-matrices">
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Operadores en base activa</span>
+                <span id="matBasisBadge" class="mono" style="font-size:0.74rem; color:var(--accent);">{|0⟩, |1⟩}</span>
+              </div>
+              <p id="matNote" style="margin:0; font-size:0.78rem; color:var(--muted); line-height:1.4;">
+                Representación matricial estándar en la base computacional {|0⟩, |1⟩}. Cambia a {|+⟩, |−⟩} arriba para ver U<sub>±</sub> = H U H.
+              </p>
+              <div class="mat-grid" id="matGrid"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">Opciones visuales</span>
+              </div>
+              <label class="switch-row">
+                Mostrar proyecciones y arcos (θ, φ)
+                <input id="guidesToggle" class="toggle" type="checkbox" checked />
+              </label>
+              <label class="switch-row">
+                Mostrar trayectorias de puertas
+                <input id="trailsToggle" class="toggle" type="checkbox" checked />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <nav class="tabbar" aria-label="Secciones">
+          <button class="tab-btn active" data-tab="tab-gates" type="button">
+            <span class="icon">⚡</span><span>Puertas</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-states" type="button">
+            <span class="icon">🎯</span><span>Estados</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-inspector" type="button">
+            <span class="icon">🔬</span><span>Inspector</span>
+          </button>
+          <button class="tab-btn" data-tab="tab-matrices" type="button">
+            <span class="icon">▦</span><span>Matrices</span>
+          </button>
+        </nav>
+      </section>
+    </main>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // ==================== COMPLEX ARITHMETIC ====================
+    const C = {
+      make: (re, im = 0) => ({ re, im }),
+      add: (a, b) => ({ re: a.re + b.re, im: a.im + b.im }),
+      sub: (a, b) => ({ re: a.re - b.re, im: a.im - b.im }),
+      mul: (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }),
+      conj: (a) => ({ re: a.re, im: -a.im }),
+      abs2: (a) => a.re * a.re + a.im * a.im,
+      abs: (a) => Math.hypot(a.re, a.im),
+      scale: (a, s) => ({ re: a.re * s, im: a.im * s }),
+      expI: (phi) => ({ re: Math.cos(phi), im: Math.sin(phi) }),
+    };
+
+    const INV_SQRT2 = Math.SQRT1_2;
+
+    function normalizeSpinor(s) {
+      const n = Math.sqrt(C.abs2(s[0]) + C.abs2(s[1]));
+      if (n < 1e-12) return [C.make(1, 0), C.make(0, 0)];
+      return [C.scale(s[0], 1 / n), C.scale(s[1], 1 / n)];
+    }
+
+    function applyMat2(U, s) {
+      return normalizeSpinor([
+        C.add(C.mul(U[0][0], s[0]), C.mul(U[0][1], s[1])),
+        C.add(C.mul(U[1][0], s[0]), C.mul(U[1][1], s[1])),
+      ]);
+    }
+
+    function spinorFromAngles(theta, phi) {
+      const a = C.make(Math.cos(theta / 2), 0);
+      const b = C.scale(C.expI(phi), Math.sin(theta / 2));
+      return [a, b];
+    }
+
+    function blochFromSpinor(s) {
+      const [a, b] = s;
+      const ab = C.mul(C.conj(a), b);
+      const x = 2 * ab.re;
+      const y = 2 * ab.im;
+      const z = C.abs2(a) - C.abs2(b);
+      return { x, y, z };
+    }
+
+    function anglesFromBloch(r) {
+      const zc = Math.max(-1, Math.min(1, r.z));
+      const theta = Math.acos(zc);
+      let phi = Math.atan2(r.y, r.x);
+      if (phi < 0) phi += 2 * Math.PI;
+      if (Math.hypot(r.x, r.y) < 1e-6) phi = 0;
+      return { theta, phi };
+    }
+
+    function toActiveBasis(s, basis) {
+      if (basis === 'comp') return s;
+      // Hadamard transform H = H^\dagger
+      return [
+        C.scale(C.add(s[0], s[1]), INV_SQRT2),
+        C.scale(C.sub(s[0], s[1]), INV_SQRT2),
+      ];
+    }
+
+    function fromActiveBasis(sBasis, basis) {
+      return toActiveBasis(sBasis, basis); // H^{-1} = H
+    }
+
+    function innerProduct(s1, s2) {
+      return C.add(C.mul(C.conj(s1[0]), s2[0]), C.mul(C.conj(s1[1]), s2[1]));
+    }
+
+    // Rotate 3D vector around unit axis n by angle ang (Rodrigues)
+    function rotateVec3(v, n, ang) {
+      const c = Math.cos(ang), s = Math.sin(ang);
+      const dot = v.x * n.x + v.y * n.y + v.z * n.z;
+      const cx = n.y * v.z - n.z * v.y;
+      const cy = n.z * v.x - n.x * v.z;
+      const cz = n.x * v.y - n.y * v.x;
+      return {
+        x: v.x * c + cx * s + n.x * dot * (1 - c),
+        y: v.y * c + cy * s + n.y * dot * (1 - c),
+        z: v.z * c + cz * s + n.z * dot * (1 - c),
+      };
+    }
+
+    // ==================== QUANTUM GATES ====================
+    function makeGate(name, gammaRad = Math.PI / 2) {
+      const c0 = C.make(0, 0), c1 = C.make(1, 0), cm1 = C.make(-1, 0);
+      const ci = C.make(0, 1), cmi = C.make(0, -1);
+      const h = C.make(INV_SQRT2, 0), mh = C.make(-INV_SQRT2, 0);
+      switch (name) {
+        case 'H':
+          return { label: 'H', mat: [[h, h], [h, mh]], axis: { x: INV_SQRT2, y: 0, z: INV_SQRT2 }, angle: Math.PI };
+        case 'X':
+          return { label: 'X', mat: [[c0, c1], [c1, c0]], axis: { x: 1, y: 0, z: 0 }, angle: Math.PI };
+        case 'Y':
+          return { label: 'Y', mat: [[c0, cmi], [ci, c0]], axis: { x: 0, y: 1, z: 0 }, angle: Math.PI };
+        case 'Z':
+          return { label: 'Z', mat: [[c1, c0], [c0, cm1]], axis: { x: 0, y: 0, z: 1 }, angle: Math.PI };
+        case 'S':
+          return { label: 'S', mat: [[c1, c0], [c0, ci]], axis: { x: 0, y: 0, z: 1 }, angle: Math.PI / 2 };
+        case 'Sdag':
+          return { label: 'S†', mat: [[c1, c0], [c0, cmi]], axis: { x: 0, y: 0, z: 1 }, angle: -Math.PI / 2 };
+        case 'T':
+          return { label: 'T', mat: [[c1, c0], [c0, C.expI(Math.PI / 4)]], axis: { x: 0, y: 0, z: 1 }, angle: Math.PI / 4 };
+        case 'Tdag':
+          return { label: 'T†', mat: [[c1, c0], [c0, C.expI(-Math.PI / 4)]], axis: { x: 0, y: 0, z: 1 }, angle: -Math.PI / 4 };
+        case 'Rx': {
+          const cs = C.make(Math.cos(gammaRad / 2), 0);
+          const msi = C.make(0, -Math.sin(gammaRad / 2));
+          return { label: `Rx(${Math.round(gammaRad * 180 / Math.PI)}°)`, mat: [[cs, msi], [msi, cs]], axis: { x: 1, y: 0, z: 0 }, angle: gammaRad };
+        }
+        case 'Ry': {
+          const cs = C.make(Math.cos(gammaRad / 2), 0);
+          const sn = C.make(Math.sin(gammaRad / 2), 0);
+          const msn = C.make(-Math.sin(gammaRad / 2), 0);
+          return { label: `Ry(${Math.round(gammaRad * 180 / Math.PI)}°)`, mat: [[cs, msn], [sn, cs]], axis: { x: 0, y: 1, z: 0 }, angle: gammaRad };
+        }
+        case 'Rz': {
+          return {
+            label: `Rz(${Math.round(gammaRad * 180 / Math.PI)}°)`,
+            mat: [[C.expI(-gammaRad / 2), c0], [c0, C.expI(gammaRad / 2)]],
+            axis: { x: 0, y: 0, z: 1 },
+            angle: gammaRad,
+          };
+        }
+      }
+    }
+
+    // ==================== FORMATTING ====================
+    function fmtNum(v, dec = 2) {
+      if (Math.abs(v) < 1e-4) return (0).toFixed(dec);
+      return v.toFixed(dec);
+    }
+
+    function fmtComplex(z, dec = 2) {
+      const r = Math.abs(z.re) < 1e-4 ? 0 : z.re;
+      const im = Math.abs(z.im) < 1e-4 ? 0 : z.im;
+      if (r === 0 && im === 0) return '0';
+      if (im === 0) return r.toFixed(dec);
+      if (r === 0) {
+        if (Math.abs(im - 1) < 1e-3) return 'i';
+        if (Math.abs(im + 1) < 1e-3) return '−i';
+        return `${im.toFixed(dec)}i`;
+      }
+      const sign = im >= 0 ? '+' : '−';
+      const aim = Math.abs(im);
+      const imStr = Math.abs(aim - 1) < 1e-3 ? 'i' : `${aim.toFixed(dec)}i`;
+      return `${r.toFixed(dec)}${sign}${imStr}`;
+    }
+
+    function fmtKet(spinorComp, basis, label) {
+      const s = toActiveBasis(spinorComp, basis);
+      // Factor out global phase of first non-zero component for clean ket display
+      const k0 = basis === 'comp' ? '|0⟩' : '|+⟩';
+      const k1 = basis === 'comp' ? '|1⟩' : '|−⟩';
+      const a0 = C.abs(s[0]), a1 = C.abs(s[1]);
+      if (a0 > 0.9995) return `${label} = ${k0}`;
+      if (a1 > 0.9995) return `${label} = ${k1}`;
+
+      const ph0 = Math.atan2(s[0].im, s[0].re);
+      const rot = C.expI(-ph0);
+      const c0 = C.mul(s[0], rot);
+      const c1 = C.mul(s[1], rot);
+
+      const s0 = fmtNum(c0.re, 2);
+      const s1r = Math.abs(c1.re) < 1e-3 ? 0 : c1.re;
+      const s1i = Math.abs(c1.im) < 1e-3 ? 0 : c1.im;
+
+      let term1 = '';
+      if (s1i === 0) {
+        term1 = s1r >= 0 ? `+ ${s1r.toFixed(2)}${k1}` : `− ${Math.abs(s1r).toFixed(2)}${k1}`;
+      } else if (s1r === 0) {
+        const ai = Math.abs(s1i);
+        const istr = Math.abs(ai - 1) < 1e-3 ? 'i' : `${ai.toFixed(2)}i`;
+        term1 = s1i >= 0 ? `+ ${istr}${k1}` : `− ${istr}${k1}`;
+      } else {
+        term1 = `+ (${fmtComplex(c1, 2)})${k1}`;
+      }
+      return `${label} = ${s0}${k0} ${term1}`;
+    }
+
+    // ==================== APP STATE ====================
+    const state = {
+      basis: 'comp', // 'comp' | 'had'
+      states: [
+        spinorFromAngles(0, 0),            // |ψ₁⟩ = |0⟩
+        spinorFromAngles(Math.PI / 2, 0),  // |ψ₂⟩ = |+⟩
+      ],
+      showPsi2: true,
+      target: '0',     // '0' | '1' | 'both'
+      editIdx: 0,
+      inspIdx: 0,
+      gammaDeg: 90,
+      animateGates: true,
+      showGuides: true,
+      showTrails: true,
+      trails: [[], []], // array of Bloch vectors
+      history: [],      // snapshots for undo
+      gateLog: [],      // recent gate badges
+      anim: null,       // { startTime, duration, indices, startVecs, endSpinors, axis, angle, label }
+      cam: {
+        yaw: 0.65,
+        pitch: 0.38,
+        zoom: 1.0,
+      }
+    };
+
+    // ==================== 3D CANVAS ENGINE ====================
+    const canvas = document.getElementById('blochCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = 300, H = 300, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      W = Math.max(100, rect.width);
+      H = Math.max(100, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      render();
+    }
+
+    const ro = new ResizeObserver(resizeCanvas);
+    ro.observe(canvas.parentElement);
+
+    function getCameraBasis() {
+      const cy = Math.cos(state.cam.yaw), sy = Math.sin(state.cam.yaw);
+      const cp = Math.cos(state.cam.pitch), sp = Math.sin(state.cam.pitch);
+      const camPos = { x: cp * cy, y: cp * sy, z: sp };
+      const right = { x: -sy, y: cy, z: 0 };
+      const up = { x: -sp * cy, y: -sp * sy, z: cp };
+      return { camPos, right, up };
+    }
+
+    function project(v, basis, radius, cx, cy) {
+      const sx = v.x * basis.right.x + v.y * basis.right.y + v.z * basis.right.z;
+      const sy = v.x * basis.up.x + v.y * basis.up.y + v.z * basis.up.z;
+      const depth = v.x * basis.camPos.x + v.y * basis.camPos.y + v.z * basis.camPos.z;
+      // Gentle perspective
+      const dist = 4.2;
+      const persp = dist / (dist - depth * 0.75);
+      return {
+        x: cx + sx * radius * persp,
+        y: cy - sy * radius * persp,
+        depth,
+        scale: persp,
+      };
+    }
+
+    function drawCurve3D(points, camB, R, cx, cy, frontStyle, backStyle, lineWidth = 1.1) {
+      if (points.length < 2) return;
+      for (let i = 0; i < points.length - 1; i++) {
+        const p1 = project(points[i], camB, R, cx, cy);
+        const p2 = project(points[i + 1], camB, R, cx, cy);
+        const avgD = (p1.depth + p2.depth) * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.strokeStyle = avgD >= 0 ? frontStyle : backStyle;
+        ctx.lineWidth = lineWidth;
+        if (avgD < 0) ctx.setLineDash([3, 3]);
+        else ctx.setLineDash([]);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+    }
+
+    function drawArrow(from, to, color, lineWidth = 2.6, headLen = 10) {
+      const dx = to.x - from.x, dy = to.y - from.y;
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return;
+      const ux = dx / len, uy = dy / len;
+
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x - ux * (headLen * 0.65), to.y - uy * (headLen * 0.65));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineWidth;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Arrowhead
+      const px = -uy, py = ux;
+      ctx.beginPath();
+      ctx.moveTo(to.x, to.y);
+      ctx.lineTo(to.x - ux * headLen + px * headLen * 0.42, to.y - uy * headLen + py * headLen * 0.42);
+      ctx.lineTo(to.x - ux * headLen - px * headLen * 0.42, to.y - uy * headLen - py * headLen * 0.42);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    function getCurrentBlochVec(idx) {
+      if (state.anim && state.anim.indices.includes(idx)) {
+        const now = performance.now();
+        const rawT = Math.min(1, (now - state.anim.startTime) / state.anim.duration);
+        // Ease in-out cubic
+        const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        const pos = state.anim.indices.indexOf(idx);
+        return rotateVec3(state.anim.startVecs[pos], state.anim.axis, state.anim.angle * t);
+      }
+      return blochFromSpinor(state.states[idx]);
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+      const cx = W / 2;
+      const cy = H / 2 + 4;
+      const R = Math.min(W, H) * 0.355 * state.cam.zoom;
+      const camB = getCameraBasis();
+
+      // Sphere shading backdrop
+      const grad = ctx.createRadialGradient(cx - R * 0.25, cy - R * 0.28, R * 0.08, cx, cy, R * 1.05);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0.10)');
+      grad.addColorStop(0.65, 'rgba(15, 23, 42, 0.38)');
+      grad.addColorStop(1, 'rgba(11, 15, 25, 0.65)');
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+
+      // Great circles: Equator (XY), XZ, YZ
+      const N = 64;
+      const eq = [], xz = [], yz = [];
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        eq.push({ x: Math.cos(a), y: Math.sin(a), z: 0 });
+        xz.push({ x: Math.cos(a), y: 0, z: Math.sin(a) });
+        yz.push({ x: 0, y: Math.cos(a), z: Math.sin(a) });
+      }
+      drawCurve3D(eq, camB, R, cx, cy, 'rgba(148,163,184,0.34)', 'rgba(148,163,184,0.12)', 1.1);
+      drawCurve3D(xz, camB, R, cx, cy, 'rgba(148,163,184,0.22)', 'rgba(148,163,184,0.08)', 0.9);
+      drawCurve3D(yz, camB, R, cx, cy, 'rgba(148,163,184,0.22)', 'rgba(148,163,184,0.08)', 0.9);
+
+      // Coordinate axes (highlight active basis axis)
+      const axes = [
+        { p: { x: 1, y: 0, z: 0 }, m: { x: -1, y: 0, z: 0 }, lp: '|+⟩ (X)', lm: '|−⟩', active: state.basis === 'had' },
+        { p: { x: 0, y: 1, z: 0 }, m: { x: 0, y: -1, z: 0 }, lp: '|+i⟩ (Y)', lm: '|−i⟩', active: false },
+        { p: { x: 0, y: 0, z: 1 }, m: { x: 0, y: 0, z: -1 }, lp: '|0⟩ (Z)', lm: '|1⟩', active: state.basis === 'comp' },
+      ];
+
+      for (const ax of axes) {
+        const pp = project(ax.p, camB, R, cx, cy);
+        const pm = project(ax.m, camB, R, cx, cy);
+        ctx.beginPath();
+        ctx.moveTo(pm.x, pm.y);
+        ctx.lineTo(pp.x, pp.y);
+        ctx.strokeStyle = ax.active ? 'rgba(56, 189, 248, 0.62)' : 'rgba(148, 163, 184, 0.30)';
+        ctx.lineWidth = ax.active ? 1.8 : 1.05;
+        ctx.stroke();
+
+        // Pole dots
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, ax.active ? 3.4 : 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = ax.active ? '#38bdf8' : 'rgba(148,163,184,0.65)';
+        ctx.fill();
+
+        // Axis labels slightly extended
+        const ext = 1.15;
+        const lpPos = project({ x: ax.p.x * ext, y: ax.p.y * ext, z: ax.p.z * ext }, camB, R, cx, cy);
+        const lmPos = project({ x: ax.m.x * ext, y: ax.m.y * ext, z: ax.m.z * ext }, camB, R, cx, cy);
+        ctx.font = ax.active ? '700 12px system-ui, sans-serif' : '600 11px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = ax.active ? '#7dd3fc' : 'rgba(203,213,225,0.78)';
+        ctx.fillText(ax.lp, lpPos.x, lpPos.y);
+        ctx.fillStyle = ax.active ? 'rgba(125,211,252,0.82)' : 'rgba(148,163,184,0.62)';
+        ctx.fillText(ax.lm, lmPos.x, lmPos.y);
+      }
+
+      // Active animation rotation axis
+      if (state.anim) {
+        const n = state.anim.axis;
+        const pA = project({ x: n.x * 1.25, y: n.y * 1.25, z: n.z * 1.25 }, camB, R, cx, cy);
+        const pB = project({ x: -n.x * 1.25, y: -n.y * 1.25, z: -n.z * 1.25 }, camB, R, cx, cy);
+        ctx.beginPath();
+        ctx.moveTo(pB.x, pB.y);
+        ctx.lineTo(pA.x, pA.y);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.8)';
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const origin = project({ x: 0, y: 0, z: 0 }, camB, R, cx, cy);
+
+      // Draw states (back-to-front by depth)
+      const activeIndices = state.showPsi2 ? [0, 1] : [0];
+      const vecs = activeIndices.map((idx) => {
+        const v = getCurrentBlochVec(idx);
+        const proj = project(v, camB, R, cx, cy);
+        return { idx, v, proj };
+      }).sort((a, b) => a.proj.depth - b.proj.depth);
+
+      for (const item of vecs) {
+        const { idx, v, proj } = item;
+        const color = idx === 0 ? '#38bdf8' : '#f472b6';
+        const colorSoft = idx === 0 ? 'rgba(56,189,248,0.42)' : 'rgba(244,114,182,0.42)';
+
+        // Trail
+        if (state.showTrails && state.trails[idx].length > 1) {
+          drawCurve3D(state.trails[idx], camB, R, cx, cy, colorSoft, 'rgba(148,163,184,0.18)', 1.7);
+        }
+
+        // Guides: XY projection + theta/phi arcs
+        if (state.showGuides) {
+          const xyProj = project({ x: v.x, y: v.y, z: 0 }, camB, R, cx, cy);
+          ctx.beginPath();
+          ctx.moveTo(proj.x, proj.y);
+          ctx.lineTo(xyProj.x, xyProj.y);
+          ctx.lineTo(origin.x, origin.y);
+          ctx.strokeStyle = colorSoft;
+          ctx.lineWidth = 1.05;
+          ctx.setLineDash([3, 3]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const { theta, phi } = anglesFromBloch(v);
+          if (theta > 0.08 && theta < Math.PI - 0.08) {
+            const arcR = 0.28;
+            const tPts = [];
+            for (let k = 0; k <= 16; k++) {
+              const tt = (k / 16) * theta;
+              tPts.push({
+                x: arcR * Math.sin(tt) * Math.cos(phi),
+                y: arcR * Math.sin(tt) * Math.sin(phi),
+                z: arcR * Math.cos(tt),
+              });
+            }
+            drawCurve3D(tPts, camB, R, cx, cy, colorSoft, colorSoft, 1.3);
+          }
+        }
+
+        // Vector arrow
+        drawArrow(origin, proj, color, 2.8, 10);
+
+        // Tip glow
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        // State tag near tip
+        ctx.font = '700 12px system-ui, sans-serif';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(idx === 0 ? '|ψ₁⟩' : '|ψ₂⟩', proj.x + 8, proj.y - 4);
+      }
+
+      // Origin point
+      ctx.beginPath();
+      ctx.arc(origin.x, origin.y, 2.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
+    }
+
+    // ==================== ANIMATION LOOP ====================
+    function stepAnimation() {
+      if (!state.anim) return;
+      const now = performance.now();
+      const rawT = Math.min(1, (now - state.anim.startTime) / state.anim.duration);
+
+      // Record trail samples
+      if (state.showTrails) {
+        const t = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+        state.anim.indices.forEach((idx, pos) => {
+          const v = rotateVec3(state.anim.startVecs[pos], state.anim.axis, state.anim.angle * t);
+          state.trails[idx].push(v);
+          if (state.trails[idx].length > 180) state.trails[idx].shift();
+        });
+      }
+
+      if (rawT >= 1) {
+        state.anim.indices.forEach((idx, pos) => {
+          state.states[idx] = state.anim.endSpinors[pos];
+        });
+        state.anim = null;
+        updateAllUI();
+        render();
+        return;
+      }
+
+      render();
+      requestAnimationFrame(stepAnimation);
+    }
+
+    // ==================== TOUCH & POINTER CONTROLS ====================
+    const pointers = new Map();
+    let lastSingle = null;
+    let lastPinchDist = null;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      canvas.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) {
+        lastSingle = { x: e.clientX, y: e.clientY };
+        lastPinchDist = null;
+      } else if (pointers.size === 2) {
+        const pts = [...pointers.values()];
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        lastSingle = null;
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (pointers.size === 1 && lastSingle) {
+        const dx = e.clientX - lastSingle.x;
+        const dy = e.clientY - lastSingle.y;
+        lastSingle = { x: e.clientX, y: e.clientY };
+        state.cam.yaw -= dx * 0.0085;
+        state.cam.pitch = Math.max(-Math.PI / 2 + 0.06, Math.min(Math.PI / 2 - 0.06, state.cam.pitch + dy * 0.0085));
+        render();
+      } else if (pointers.size === 2) {
+        const pts = [...pointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist && dist > 10) {
+          const factor = dist / lastPinchDist;
+          state.cam.zoom = Math.max(0.65, Math.min(1.85, state.cam.zoom * factor));
+          render();
+        }
+        lastPinchDist = dist;
+      }
+    });
+
+    function releasePointer(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size === 1) {
+        const pt = [...pointers.values()][0];
+        lastSingle = { x: pt.x, y: pt.y };
+        lastPinchDist = null;
+      } else {
+        lastSingle = null;
+        lastPinchDist = null;
+      }
+    }
+    canvas.addEventListener('pointerup', releasePointer);
+    canvas.addEventListener('pointercancel', releasePointer);
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.07 : 0.93;
+      state.cam.zoom = Math.max(0.65, Math.min(1.85, state.cam.zoom * factor));
+      render();
+    }, { passive: false });
+
+    // ==================== ACTIONS ====================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('gateToast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+    }
+
+    function pushHistory(label) {
+      state.history.push({
+        states: state.states.map((s) => [C.make(s[0].re, s[0].im), C.make(s[1].re, s[1].im)]),
+        trails: state.trails.map((tr) => tr.slice()),
+      });
+      if (state.history.length > 30) state.history.shift();
+      if (label) {
+        state.gateLog.push(label);
+        if (state.gateLog.length > 14) state.gateLog.shift();
+      }
+    }
+
+    function executeGate(gateName) {
+      // Finish any in-flight animation cleanly
+      if (state.anim) {
+        state.anim.indices.forEach((idx, pos) => {
+          state.states[idx] = state.anim.endSpinors[pos];
+        });
+        state.anim = null;
+      }
+
+      const gammaRad = (state.gammaDeg * Math.PI) / 180;
+      const g = makeGate(gateName, gammaRad);
+      let indices = [];
+      if (state.target === '0') indices = [0];
+      else if (state.target === '1') {
+        if (!state.showPsi2) {
+          state.showPsi2 = true;
+          document.getElementById('showPsi2Toggle').checked = true;
+        }
+        indices = [1];
+      } else {
+        indices = state.showPsi2 ? [0, 1] : [0];
+      }
+
+      const tgtLabel = state.target === 'both' ? 'ambos' : (state.target === '0' ? '|ψ₁⟩' : '|ψ₂⟩');
+      pushHistory(`${g.label}`);
+      showToast(`${g.label} → ${tgtLabel}`);
+
+      const startVecs = indices.map((i) => blochFromSpinor(state.states[i]));
+      const endSpinors = indices.map((i) => applyMat2(g.mat, state.states[i]));
+
+      if (state.animateGates && Math.abs(g.angle) > 1e-4) {
+        state.anim = {
+          startTime: performance.now(),
+          duration: 460,
+          indices,
+          startVecs,
+          endSpinors,
+          axis: g.axis,
+          angle: g.angle,
+          label: g.label,
+        };
+        updateHistoryUI();
+        requestAnimationFrame(stepAnimation);
+      } else {
+        indices.forEach((idx, pos) => {
+          state.states[idx] = endSpinors[pos];
+          if (state.showTrails) {
+            state.trails[idx].push(startVecs[pos], blochFromSpinor(endSpinors[pos]));
+          }
+        });
+        updateAllUI();
+        render();
+      }
+    }
+
+    // ==================== UI UPDATES ====================
+    function updateHistoryUI() {
+      const strip = document.getElementById('historyStrip');
+      if (state.gateLog.length === 0) {
+        strip.innerHTML = '<span style="font-size:0.76rem; color:var(--muted);">Sin puertas aplicadas aún.</span>';
+      } else {
+        strip.innerHTML = state.gateLog.map((g) => `<span class="hist-pill">${g}</span>`).join('');
+      }
+    }
+
+    function updateMatricesUI() {
+      const grid = document.getElementById('matGrid');
+      const badge = document.getElementById('matBasisBadge');
+      const note = document.getElementById('matNote');
+      const isComp = state.basis === 'comp';
+      badge.textContent = isComp ? '{|0⟩, |1⟩}' : '{|+⟩, |−⟩}';
+      note.innerHTML = isComp
+        ? 'Representación matricial estándar en la base computacional {|0⟩, |1⟩}. Cambia a {|+⟩, |−⟩} arriba para ver U<sub>±</sub> = H U H.'
+        : 'Representación en la base Hadamard {|+⟩, |−⟩} mediante U<sub>±</sub> = H U H. Observa que X pasa a ser diagonal y Z intercambia |+⟩ ↔ |−⟩.';
+
+      const mats = isComp ? [
+        { name: 'H (Hadamard)', cells: ['1/√2', '1/√2', '1/√2', '−1/√2'] },
+        { name: 'X (Pauli-X)', cells: ['0', '1', '1', '0'] },
+        { name: 'Y (Pauli-Y)', cells: ['0', '−i', 'i', '0'] },
+        { name: 'Z (Pauli-Z)', cells: ['1', '0', '0', '−1'] },
+      ] : [
+        { name: 'H_± = H', cells: ['1/√2', '1/√2', '1/√2', '−1/√2'] },
+        { name: 'X_± = Z', cells: ['1', '0', '0', '−1'] },
+        { name: 'Y_± = −Y', cells: ['0', 'i', '−i', '0'] },
+        { name: 'Z_± = X', cells: ['0', '1', '1', '0'] },
+      ];
+
+      grid.innerHTML = mats.map((m) => `
+        <div class="mat-card">
+          <div class="mat-name">${m.name}</div>
+          <div class="matrix">${m.cells.map((c) => `<span>${c}</span>`).join('')}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateStateEditorUI() {
+      const idx = state.editIdx;
+      const r = blochFromSpinor(state.states[idx]);
+      const { theta, phi } = anglesFromBloch(r);
+      const tDeg = (theta * 180) / Math.PI;
+      const pDeg = (phi * 180) / Math.PI;
+
+      document.getElementById('thetaSlider').value = tDeg.toFixed(1);
+      document.getElementById('phiSlider').value = pDeg.toFixed(1);
+      document.getElementById('thetaVal').textContent = `${tDeg.toFixed(1)}° (${(theta / Math.PI).toFixed(2)}π)`;
+      document.getElementById('phiVal').textContent = `${pDeg.toFixed(1)}° (${(phi / Math.PI).toFixed(2)}π)`;
+
+      const isComp = state.basis === 'comp';
+      const k0 = isComp ? '|0⟩' : '|+⟩';
+      const k1 = isComp ? '|1⟩' : '|−⟩';
+      document.getElementById('ampCardTitle').textContent = `Amplitudes en {${k0}, ${k1}}`;
+      document.getElementById('lblA0Re').textContent = `Re(α) en ${k0}`;
+      document.getElementById('lblA0Im').textContent = `Im(α) en ${k0}`;
+      document.getElementById('lblA1Re').textContent = `Re(β) en ${k1}`;
+      document.getElementById('lblA1Im').textContent = `Im(β) en ${k1}`;
+
+      const sb = toActiveBasis(state.states[idx], state.basis);
+      document.getElementById('inA0Re').value = Number(sb[0].re.toFixed(3));
+      document.getElementById('inA0Im').value = Number(sb[0].im.toFixed(3));
+      document.getElementById('inA1Re').value = Number(sb[1].re.toFixed(3));
+      document.getElementById('inA1Im').value = Number(sb[1].im.toFixed(3));
+    }
+
+    function updateInspectorUI() {
+      const idx = state.inspIdx;
+      const isComp = state.basis === 'comp';
+      const k0 = isComp ? '|0⟩' : '|+⟩';
+      const k1 = isComp ? '|1⟩' : '|−⟩';
+      const lbl = idx === 0 ? '|ψ₁⟩' : '|ψ₂⟩';
+
+      document.getElementById('inspBasisTag').textContent = `Base {${k0}, ${k1}}`;
+      document.getElementById('inspKet').textContent = fmtKet(state.states[idx], state.basis, lbl);
+
+      const sb = toActiveBasis(state.states[idx], state.basis);
+      const p0 = C.abs2(sb[0]);
+      const p1 = C.abs2(sb[1]);
+      document.getElementById('probLbl0').textContent = `P(${k0})`;
+      document.getElementById('probLbl1').textContent = `P(${k1})`;
+      document.getElementById('probVal0').textContent = `${(p0 * 100).toFixed(1)}%`;
+      document.getElementById('probVal1').textContent = `${(p1 * 100).toFixed(1)}%`;
+
+      const bar0 = document.getElementById('probBar0');
+      const bar1 = document.getElementById('probBar1');
+      bar0.style.width = `${(p0 * 100).toFixed(1)}%`;
+      bar1.style.width = `${(p1 * 100).toFixed(1)}%`;
+      bar0.className = idx === 1 ? 'bar-fill p2' : 'bar-fill';
+      bar1.className = idx === 1 ? 'bar-fill p2' : 'bar-fill';
+
+      const r = blochFromSpinor(state.states[idx]);
+      const { theta, phi } = anglesFromBloch(r);
+      document.getElementById('inspBloch').textContent = `(${fmtNum(r.x)}, ${fmtNum(r.y)}, ${fmtNum(r.z)})`;
+      document.getElementById('inspAngles').textContent = `(${(theta * 180 / Math.PI).toFixed(1)}°, ${(phi * 180 / Math.PI).toFixed(1)}°)`;
+
+      // Density matrix in active basis
+      const rho00 = C.abs2(sb[0]);
+      const rho11 = C.abs2(sb[1]);
+      const rho01 = C.mul(sb[0], C.conj(sb[1]));
+      const rho10 = C.conj(rho01);
+      document.getElementById('rhoMatrix').innerHTML = `
+        <span>${fmtNum(rho00)}</span><span>${fmtComplex(rho01)}</span>
+        <span>${fmtComplex(rho10)}</span><span>${fmtNum(rho11)}</span>
+      `;
+
+      // Pairwise comparison
+      const cmpCard = document.getElementById('compareCard');
+      cmpCard.style.display = state.showPsi2 ? 'flex' : 'none';
+      if (state.showPsi2) {
+        const ip = innerProduct(state.states[0], state.states[1]);
+        const fid = Math.min(1, Math.max(0, C.abs2(ip)));
+        const r1 = blochFromSpinor(state.states[0]);
+        const r2 = blochFromSpinor(state.states[1]);
+        const dot = Math.max(-1, Math.min(1, r1.x * r2.x + r1.y * r2.y + r1.z * r2.z));
+        const ang = (Math.acos(dot) * 180) / Math.PI;
+        const traceD = Math.sqrt(Math.max(0, 1 - fid));
+
+        document.getElementById('cmpInner').textContent = fmtComplex(ip, 2);
+        document.getElementById('cmpFid').textContent = fid.toFixed(3);
+        document.getElementById('cmpAng').textContent = `${ang.toFixed(1)}°`;
+        document.getElementById('cmpTrace').textContent = traceD.toFixed(3);
+      }
+    }
+
+    function updateOverlayChips() {
+      document.getElementById('chipPsi1Text').textContent = fmtKet(state.states[0], state.basis, '|ψ₁⟩');
+      const chip2 = document.getElementById('chipPsi2');
+      chip2.style.display = state.showPsi2 ? 'inline-flex' : 'none';
+      document.getElementById('chipPsi2Text').textContent = fmtKet(state.states[1], state.basis, '|ψ₂⟩');
+    }
+
+    function updateAllUI() {
+      updateOverlayChips();
+      updateStateEditorUI();
+      updateInspectorUI();
+      updateMatricesUI();
+      updateHistoryUI();
+    }
+
+    // ==================== EVENT WIRING ====================
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Basis switch
+    document.querySelectorAll('.basis-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.basis = btn.dataset.basis;
+        document.querySelectorAll('.basis-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        updateAllUI();
+        render();
+      });
+    });
+
+    // Camera quick views
+    document.querySelectorAll('.cam-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.cam;
+        if (v === 'iso') { state.cam.yaw = 0.65; state.cam.pitch = 0.38; state.cam.zoom = 1.0; }
+        else if (v === 'x') { state.cam.yaw = 0.0; state.cam.pitch = 0.02; }
+        else if (v === 'y') { state.cam.yaw = Math.PI / 2; state.cam.pitch = 0.02; }
+        else if (v === 'z') { state.cam.yaw = Math.PI / 2; state.cam.pitch = Math.PI / 2 - 0.06; }
+        render();
+      });
+    });
+
+    // Target state selector
+    document.querySelectorAll('#targetSeg .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.target = btn.dataset.target;
+        document.querySelectorAll('#targetSeg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    // Gate buttons
+    document.querySelectorAll('[data-gate]').forEach((btn) => {
+      btn.addEventListener('click', () => executeGate(btn.dataset.gate));
+    });
+    document.querySelectorAll('[data-rot]').forEach((btn) => {
+      btn.addEventListener('click', () => executeGate(btn.dataset.rot));
+    });
+
+    // Gamma slider & presets
+    const gammaSlider = document.getElementById('gammaSlider');
+    function updateGammaLabel() {
+      const d = state.gammaDeg;
+      const piFrac = (d / 180).toFixed(2);
+      document.getElementById('gammaLabel').textContent = `γ = ${d}° (${piFrac}π)`;
+    }
+    gammaSlider.addEventListener('input', () => {
+      state.gammaDeg = Number(gammaSlider.value);
+      updateGammaLabel();
+    });
+    document.querySelectorAll('[data-gamma]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.gammaDeg = Number(btn.dataset.gamma);
+        gammaSlider.value = state.gammaDeg;
+        updateGammaLabel();
+      });
+    });
+
+    // Undo & clear trails
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (state.history.length === 0) return;
+      state.anim = null;
+      const snap = state.history.pop();
+      state.states = snap.states;
+      state.trails = snap.trails;
+      state.gateLog.pop();
+      updateAllUI();
+      render();
+    });
+
+    document.getElementById('clearTrailBtn').addEventListener('click', () => {
+      state.trails = [[], []];
+      state.gateLog = [];
+      updateHistoryUI();
+      render();
+    });
+
+    // Edit state selector
+    document.querySelectorAll('#editStateSeg .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.editIdx = Number(btn.dataset.edit);
+        document.querySelectorAll('#editStateSeg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        updateStateEditorUI();
+      });
+    });
+
+    document.getElementById('showPsi2Toggle').addEventListener('change', (e) => {
+      state.showPsi2 = e.target.checked;
+      updateAllUI();
+      render();
+    });
+
+    // Angle sliders
+    function onAngleInput() {
+      const th = (Number(document.getElementById('thetaSlider').value) * Math.PI) / 180;
+      const ph = (Number(document.getElementById('phiSlider').value) * Math.PI) / 180;
+      state.states[state.editIdx] = spinorFromAngles(th, ph);
+      state.trails[state.editIdx] = [];
+      updateAllUI();
+      render();
+    }
+    document.getElementById('thetaSlider').addEventListener('input', onAngleInput);
+    document.getElementById('phiSlider').addEventListener('input', onAngleInput);
+
+    // State presets
+    const presetMap = {
+      '0': [0, 0],
+      '1': [Math.PI, 0],
+      '+': [Math.PI / 2, 0],
+      '-': [Math.PI / 2, Math.PI],
+      '+i': [Math.PI / 2, Math.PI / 2],
+      '-i': [Math.PI / 2, 3 * Math.PI / 2],
+    };
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const [th, ph] = presetMap[btn.dataset.preset];
+        pushHistory();
+        state.states[state.editIdx] = spinorFromAngles(th, ph);
+        state.trails[state.editIdx] = [];
+        updateAllUI();
+        render();
+      });
+    });
+
+    // Uniform random state on Bloch sphere (Haar measure)
+    document.getElementById('randStateBtn').addEventListener('click', () => {
+      const z = 2 * Math.random() - 1;
+      const th = Math.acos(z);
+      const ph = 2 * Math.PI * Math.random();
+      pushHistory();
+      state.states[state.editIdx] = spinorFromAngles(th, ph);
+      state.trails[state.editIdx] = [];
+      updateAllUI();
+      render();
+    });
+
+    // Apply complex amplitudes
+    document.getElementById('applyAmpBtn').addEventListener('click', () => {
+      const a0 = C.make(Number(document.getElementById('inA0Re').value) || 0, Number(document.getElementById('inA0Im').value) || 0);
+      const a1 = C.make(Number(document.getElementById('inA1Re').value) || 0, Number(document.getElementById('inA1Im').value) || 0);
+      if (C.abs2(a0) + C.abs2(a1) < 1e-12) {
+        showToast('Vector nulo no válido');
+        return;
+      }
+      pushHistory();
+      state.states[state.editIdx] = fromActiveBasis(normalizeSpinor([a0, a1]), state.basis);
+      state.trails[state.editIdx] = [];
+      updateAllUI();
+      render();
+      showToast('Estado normalizado');
+    });
+
+    // Inspector selector
+    document.querySelectorAll('#inspStateSeg .seg-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.inspIdx = Number(btn.dataset.insp);
+        document.querySelectorAll('#inspStateSeg .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        updateInspectorUI();
+      });
+    });
+
+    // Visual toggles
+    document.getElementById('animToggle').addEventListener('change', (e) => { state.animateGates = e.target.checked; });
+    document.getElementById('guidesToggle').addEventListener('change', (e) => { state.showGuides = e.target.checked; render(); });
+    document.getElementById('trailsToggle').addEventListener('change', (e) => { state.showTrails = e.target.checked; render(); });
+
+    // ==================== PWA & SERVICE WORKER ====================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.classList.add('show');
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.classList.remove('show');
+    });
+    window.addEventListener('appinstalled', () => {
+      installBtn.classList.remove('show');
+      showToast('App instalada');
+    });
+
+    // Initial render
+    updateAllUI();
+    resizeCanvas();
+  })();
+  </script>
+</body>
+</html>
